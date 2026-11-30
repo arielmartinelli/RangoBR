@@ -101,7 +101,11 @@ export async function saveProduct(_prev: FormState, f: FormData): Promise<FormSt
   if (file instanceof File && file.size > 0) {
     if (!/^image\/(webp|jpeg|png)$/.test(file.type)) return fail("A foto precisa ser JPG, PNG ou WebP.", f);
     if (file.size > 3 * 1024 * 1024) return fail("A foto é muito pesada (máximo 3 MB).", f);
-    photo_url = await db.uploadPhoto(restaurant.id, file);
+    try {
+      photo_url = await db.uploadPhoto(restaurant.id, file);
+    } catch (e) {
+      return fail(e instanceof Error ? e.message : "Não foi possível subir a foto.", f);
+    }
   }
   if (f.get("remove_photo") === "1") photo_url = "";
 

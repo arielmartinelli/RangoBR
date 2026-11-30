@@ -12,7 +12,9 @@ import type { DemoDB, SessionUser } from "./types";
  * Modo demo: base de datos en un archivo JSON (.data/demo-db.json) y sesión en una cookie firmada.
  * Sirve para desarrollar y mostrar la app sin Supabase. No usar en producción.
  */
-const FILE = path.join(process.cwd(), ".data", "demo-db.json");
+/** En Vercel el disco es de solo lectura salvo /tmp (que se borra cada tanto): el demo se reinicia solo. */
+const ON_VERCEL = Boolean(process.env.VERCEL);
+const FILE = ON_VERCEL ? path.join("/tmp", "rango-demo-db.json") : path.join(process.cwd(), ".data", "demo-db.json");
 const COOKIE = "rango_demo_session";
 let cache: DemoDB | null = null;
 let cacheMtime = 0;
@@ -27,7 +29,7 @@ async function load(): Promise<DemoDB> {
       cacheMtime = mtimeMs;
     }
   } catch {
-    cache = demoSeed();
+    if (!cache) cache = demoSeed();
     await save();
   }
   return cache!;
@@ -35,9 +37,14 @@ async function load(): Promise<DemoDB> {
 async function save() {
   const data = JSON.stringify(cache, null, 2);
   writing = writing.then(async () => {
-    await fs.mkdir(path.dirname(FILE), { recursive: true });
-    await fs.writeFile(FILE, data);
-    cacheMtime = (await fs.stat(FILE)).mtimeMs;
+    try {
+      await fs.mkdir(path.dirname(FILE), { recursive: true });
+      await fs.writeFile(FILE, data);
+      cacheMtime = (await fs.stat(FILE)).mtimeMs;
+    } catch (e) {
+      // sin disco escribible el demo sigue funcionando en memoria
+      console.warn("[rango demo] no se pudo guardar", e);
+    }
   });
   await writing;
 }
@@ -165,6 +172,7 @@ export const demoRepo: Repo = {
   },
   async uploadPhoto(rid, file) {
     // en demo las fotos van a public/uploads (en producción van a Supabase Storage)
+    if (ON_VERCEL) throw new Error("No modo demo publicado não dá para subir fotos. Conecte o Supabase para ativar.");
     const ext = file.type === "image/png" ? "png" : file.type === "image/jpeg" ? "jpg" : "webp";
     const name = `${rid.slice(0, 8)}-${randomUUID().slice(0, 8)}.${ext}`;
     const dir = path.join(process.cwd(), "public", "uploads");
