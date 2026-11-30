@@ -44,3 +44,6 @@ next-env.d.ts
 # base de datos y fotos del modo demo
 /.data
 /public/uploads
+
+# archivos temporales de la CLI de Supabase
+/supabase/.temp
