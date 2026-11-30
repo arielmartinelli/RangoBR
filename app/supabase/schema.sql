@@ -11,6 +11,10 @@
 --   - Las métricas entran solo por la función track_event (no hay insert directo).
 -- =====================================================================
 
+-- Funciones de permisos en un esquema que la API no publica (no se pueden llamar por /rest/v1/rpc)
+create schema if not exists private;
+grant usage on schema private to anon, authenticated;
+
 -- ---------------------------------------------------------------------
 -- Administradores de Rango (nosotros)
 -- ---------------------------------------------------------------------
@@ -20,7 +24,7 @@ create table if not exists public.platform_admins (
 );
 alter table public.platform_admins enable row level security;
 
-create or replace function public.is_platform_admin()
+create or replace function private.is_platform_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.platform_admins where user_id = (select auth.uid()));
 $$;
@@ -59,16 +63,16 @@ create table if not exists public.members (
 );
 alter table public.members enable row level security;
 
-create or replace function public.is_member(rid uuid)
+create or replace function private.is_member(rid uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.members where restaurant_id = rid and user_id = (select auth.uid()))
-      or public.is_platform_admin();
+      or private.is_platform_admin();
 $$;
 
-create or replace function public.can_edit(rid uuid)
+create or replace function private.can_edit(rid uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.members where restaurant_id = rid and user_id = (select auth.uid()) and role in ('owner', 'manager'))
-      or public.is_platform_admin();
+      or private.is_platform_admin();
 $$;
 
 -- ---------------------------------------------------------------------
@@ -133,37 +137,52 @@ grant execute on function public.track_event(text, text) to anon, authenticated;
 -- ---------------------------------------------------------------------
 drop policy if exists "publico ve restaurantes activos" on public.restaurants;
 create policy "publico ve restaurantes activos" on public.restaurants for select
-  using (status in ('trial', 'active') or public.is_member(id));
+  using (status in ('trial', 'active') or private.is_member(id));
 drop policy if exists "equipo edita su restaurante" on public.restaurants;
 create policy "equipo edita su restaurante" on public.restaurants for update
-  using (public.can_edit(id)) with check (public.can_edit(id));
+  using (private.can_edit(id)) with check (private.can_edit(id));
 drop policy if exists "admin crea restaurantes" on public.restaurants;
-create policy "admin crea restaurantes" on public.restaurants for insert with check (public.is_platform_admin());
+create policy "admin crea restaurantes" on public.restaurants for insert with check (private.is_platform_admin());
 drop policy if exists "admin borra restaurantes" on public.restaurants;
-create policy "admin borra restaurantes" on public.restaurants for delete using (public.is_platform_admin());
+create policy "admin borra restaurantes" on public.restaurants for delete using (private.is_platform_admin());
 
 drop policy if exists "miembro ve su equipo" on public.members;
-create policy "miembro ve su equipo" on public.members for select using (user_id = (select auth.uid()) or public.is_member(restaurant_id));
+create policy "miembro ve su equipo" on public.members for select using (user_id = (select auth.uid()) or private.is_member(restaurant_id));
 drop policy if exists "admin maneja equipos" on public.members;
-create policy "admin maneja equipos" on public.members for all using (public.is_platform_admin()) with check (public.is_platform_admin());
+drop policy if exists "admin agrega equipo" on public.members;
+create policy "admin agrega equipo" on public.members for insert with check (private.is_platform_admin());
+drop policy if exists "admin cambia equipo" on public.members;
+create policy "admin cambia equipo" on public.members for update using (private.is_platform_admin()) with check (private.is_platform_admin());
+drop policy if exists "admin saca equipo" on public.members;
+create policy "admin saca equipo" on public.members for delete using (private.is_platform_admin());
 
 drop policy if exists "admin se ve" on public.platform_admins;
 create policy "admin se ve" on public.platform_admins for select using (user_id = (select auth.uid()));
 
 drop policy if exists "publico ve categorias" on public.categories;
 create policy "publico ve categorias" on public.categories for select
-  using (exists (select 1 from public.restaurants r where r.id = restaurant_id and (r.status in ('trial', 'active') or public.is_member(r.id))));
+  using (exists (select 1 from public.restaurants r where r.id = restaurant_id and (r.status in ('trial', 'active') or private.is_member(r.id))));
 drop policy if exists "equipo edita categorias" on public.categories;
-create policy "equipo edita categorias" on public.categories for all using (public.can_edit(restaurant_id)) with check (public.can_edit(restaurant_id));
+drop policy if exists "equipo crea categorias" on public.categories;
+create policy "equipo crea categorias" on public.categories for insert with check (private.can_edit(restaurant_id));
+drop policy if exists "equipo cambia categorias" on public.categories;
+create policy "equipo cambia categorias" on public.categories for update using (private.can_edit(restaurant_id)) with check (private.can_edit(restaurant_id));
+drop policy if exists "equipo borra categorias" on public.categories;
+create policy "equipo borra categorias" on public.categories for delete using (private.can_edit(restaurant_id));
 
 drop policy if exists "publico ve productos disponibles" on public.products;
 create policy "publico ve productos disponibles" on public.products for select
-  using ((available and exists (select 1 from public.restaurants r where r.id = restaurant_id and r.status in ('trial', 'active'))) or public.is_member(restaurant_id));
+  using ((available and exists (select 1 from public.restaurants r where r.id = restaurant_id and r.status in ('trial', 'active'))) or private.is_member(restaurant_id));
 drop policy if exists "equipo edita productos" on public.products;
-create policy "equipo edita productos" on public.products for all using (public.can_edit(restaurant_id)) with check (public.can_edit(restaurant_id));
+drop policy if exists "equipo crea productos" on public.products;
+create policy "equipo crea productos" on public.products for insert with check (private.can_edit(restaurant_id));
+drop policy if exists "equipo cambia productos" on public.products;
+create policy "equipo cambia productos" on public.products for update using (private.can_edit(restaurant_id)) with check (private.can_edit(restaurant_id));
+drop policy if exists "equipo borra productos" on public.products;
+create policy "equipo borra productos" on public.products for delete using (private.can_edit(restaurant_id));
 
 drop policy if exists "equipo ve metricas" on public.events;
-create policy "equipo ve metricas" on public.events for select using (public.is_member(restaurant_id));
+create policy "equipo ve metricas" on public.events for select using (private.is_member(restaurant_id));
 
 -- la categoría de un producto tiene que ser del mismo restaurante
 create or replace function public.check_product_category()
@@ -186,7 +205,18 @@ insert into storage.buckets (id, name, public) values ('menu', 'menu', true) on 
 
 drop policy if exists "equipo sube fotos" on storage.objects;
 create policy "equipo sube fotos" on storage.objects for insert to authenticated
-  with check (bucket_id = 'menu' and public.can_edit(((storage.foldername(name))[1])::uuid));
+  with check (bucket_id = 'menu' and private.can_edit(((storage.foldername(name))[1])::uuid));
 drop policy if exists "equipo borra fotos" on storage.objects;
 create policy "equipo borra fotos" on storage.objects for delete to authenticated
-  using (bucket_id = 'menu' and public.can_edit(((storage.foldername(name))[1])::uuid));
+  using (bucket_id = 'menu' and private.can_edit(((storage.foldername(name))[1])::uuid));
+
+-- ---------------------------------------------------------------------
+-- Permisos de las funciones privadas (las usan las políticas, no la API)
+-- ---------------------------------------------------------------------
+revoke all on function private.is_platform_admin(), private.is_member(uuid), private.can_edit(uuid) from public;
+grant execute on function private.is_platform_admin(), private.is_member(uuid), private.can_edit(uuid) to anon, authenticated;
+
+-- versiones anteriores de estas funciones en public (instalaciones viejas)
+drop function if exists public.can_edit(uuid);
+drop function if exists public.is_member(uuid);
+drop function if exists public.is_platform_admin();
