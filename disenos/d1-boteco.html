@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rango · Boteco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css?v=5">
+<style>
+:root {
+  --accent: #1D4E89; --on-accent: #FFFFFF; --surface: #FFFBF3; --border: rgba(29,78,137,.22); --radius: 12px; --font-head: "Alfa Slab One", serif; --font-body: "DM Sans", system-ui, sans-serif; --head-weight: 400; --head-case: none;
+  --bg: #F6EFE3; --ink: #1B2A41; --muted: #5F6B7A; --blue: #1D4E89; --blue-d: #143A68; --mustard: #E2A72E; --red: #C2452D; --card: #FFFBF3;
+  --page: #E9DFCC;
+  --tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23F6EFE3'/%3E%3Cg fill='%231D4E89'%3E%3Cpath d='M0 0h14L0 14zM64 0H50l14 14zM0 64h14L0 50zM64 64H50l14-14z'/%3E%3Cpath id='p' d='M32 8c5 7 5 12 0 17-5-5-5-10 0-17z'/%3E%3Cuse href='%23p' transform='rotate(90 32 32)'/%3E%3Cuse href='%23p' transform='rotate(180 32 32)'/%3E%3Cuse href='%23p' transform='rotate(270 32 32)'/%3E%3Ccircle cx='32' cy='32' r='3.2'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='1.6' fill='%23E2A72E'/%3E%3Cg fill='none' stroke='%231D4E89' stroke-width='1.4'%3E%3Ccircle cx='32' cy='32' r='22' stroke-dasharray='3 4'/%3E%3C/g%3E%3C/svg%3E");
+}
+body { font-family: "DM Sans", system-ui, sans-serif; }
+.device { background: var(--bg); }
+
+/* ---------- home ---------- */
+.home-decor { position: absolute; inset: 0 0 auto; height: 290px; display: grid; grid-template-columns: repeat(7, 1fr); overflow: hidden; perspective: 600px; }
+.home-decor i { aspect-ratio: 1; background: var(--tile) center/100% 100%; border: .5px solid rgba(29,78,137,.15); transform-origin: 50% 50%; }
+.booting .home-decor i { transform: rotateY(90deg); }
+.home-decor i.flip { animation: tile-in .55s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--d); }
+@keyframes tile-in { from { transform: rotateY(90deg); } }
+.home-decor::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, var(--bg) 96%); }
+
+.home-hero { position: relative; margin: 150px 20px 0; padding: 22px 20px 20px; text-align: center; background: var(--card); border: 3px solid var(--blue); border-radius: 6px; box-shadow: 0 0 0 5px var(--card), 0 0 0 7px var(--blue), 0 18px 40px rgba(20,58,104,.25); }
+.logo-mark { position: absolute; left: 50%; top: -34px; translate: -50% 0; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--mustard); border: 3px solid var(--blue); color: var(--blue); font: 22px "Alfa Slab One"; }
+.eyebrow { margin-top: 26px; font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--red); }
+.r-name { margin-top: 4px; font: 34px/1.05 "Alfa Slab One", serif; color: var(--blue); }
+.r-tag { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.s-home.enter .home-hero { animation: plaque-drop .8s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes plaque-drop { 0% { transform: translateY(-40px) rotate(-4deg); opacity: 0; } 60% { transform: translateY(4px) rotate(1deg); opacity: 1; } }
+.s-home.enter .logo-mark { animation: coin .9s .35s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes coin { from { transform: rotateY(540deg) scale(.3); } }
+
+.links { gap: 12px; padding: 26px 20px 0; }
+.link { gap: 14px; padding: 14px 16px; background: var(--card); border: 2px solid var(--blue); border-radius: 14px; box-shadow: 4px 4px 0 var(--blue); transition: transform .15s, box-shadow .15s; }
+.link:active, .wifi-top:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--blue); }
+.link-wifi { padding: 0; }
+.wifi-top { gap: 14px; padding: 14px 16px; }
+.link .ic, .wifi-top .ic { width: 42px; height: 42px; padding: 9px; border-radius: 10px; background: var(--blue); color: #fff; }
+.link-review .ic { background: var(--mustard); color: var(--blue); }
+.link-waiter .ic { background: var(--red); }
+.link b { font-size: 16px; color: var(--ink); }
+.link small { font-size: 13px; color: var(--muted); }
+.link .arr { width: 20px; height: 20px; color: var(--blue); }
+.wifi-inner { padding: 0 16px; }
+.link-wifi.open .wifi-inner { padding-bottom: 16px; }
+.wifi-row { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1.5px dashed rgba(29,78,137,.3); }
+.wifi-row small { color: var(--muted); }
+.wifi-row b { font-family: ui-monospace, Consolas, monospace; color: var(--blue); }
+.copy-btn { margin-top: 6px; padding: 10px 14px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 700; font-size: 14px; }
+.copy-btn.copied { background: #2E7D4F; }
+.s-home.enter .link { animation: link-in .6s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(.45s + var(--i) * 90ms); }
+@keyframes link-in { from { opacity: 0; transform: translateY(24px) rotate(-2deg); } }
+.home-foot { padding: 26px 20px 22px; font-size: 13px; color: var(--muted); }
+.made b { font-family: "Alfa Slab One"; color: var(--blue); font-weight: 400; }
+
+/* ---------- cardápio ---------- */
+.m-head { padding: 14px 16px; background: var(--blue); color: #fff; background-image: linear-gradient(rgba(20,58,104,.88), rgba(20,58,104,.88)), var(--tile); background-size: auto, 40px; }
+.m-title small { font-size: 12px; opacity: .75; }
+.m-title h2 { font: 26px "Alfa Slab One"; }
+.back, .m-waiter { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,.14); }
+.m-waiter { background: var(--mustard); color: var(--blue); }
+.chips { gap: 4px; padding: 14px 16px 8px; position: sticky; top: 70px; z-index: 4; background: var(--bg); }
+.chip { padding: 9px 16px; border-radius: 99px; font-weight: 700; font-size: 14px; color: var(--blue); transition: color .3s; }
+.chip.on { color: #fff; }
+.chip-ind { top: 14px; height: 37px; border-radius: 99px; background: var(--blue); box-shadow: 3px 3px 0 var(--mustard); }
+.items { display: grid; gap: 14px; padding: 8px 16px 0; }
+.item { gap: 14px; padding: 10px; background: var(--card); border: 2px solid var(--blue); border-radius: 16px; box-shadow: 4px 4px 0 rgba(29,78,137,.9); }
+.items.enter .item { animation: item-in .55s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes item-in { from { opacity: 0; transform: translateX(40px) rotate(2deg); } }
+.item-img-wrap { width: 104px; height: 112px; border-radius: 10px; }
+.item-tag { position: absolute; left: 6px; top: 6px; padding: 3px 8px; border-radius: 6px; background: var(--mustard); color: var(--blue); font-size: 11px; font-weight: 700; }
+.item-body h3 { font-size: 16px; line-height: 1.2; color: var(--ink); }
+.item-body p { margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.35; }
+.price { font: 17px "Alfa Slab One"; color: var(--red); }
+.add { width: 40px; height: 40px; border-radius: 12px; background: var(--blue); color: #fff; box-shadow: 2px 2px 0 var(--mustard); }
+
+.cartbar { padding: 12px 16px 18px; }
+.cart-btn { gap: 14px; padding: 10px 18px 10px 12px; border-radius: 18px; background: var(--blue); color: #fff; box-shadow: 0 10px 30px rgba(20,58,104,.4), 4px 4px 0 var(--mustard); font-weight: 700; }
+.cart-label { font-size: 16px; }
+.cart-total { font-family: "Alfa Slab One"; font-weight: 400; }
+.cart-ic { width: 40px; height: 46px; }
+/* copo de chopp que se enche */
+.glass { position: relative; width: 28px; height: 38px; border: 2.5px solid #fff; border-top: 0; border-radius: 0 0 6px 6px; overflow: hidden; }
+.glass::after { content: ""; position: absolute; right: -9px; top: 8px; width: 8px; height: 16px; border: 2.5px solid #fff; border-left: 0; border-radius: 0 6px 6px 0; }
+.beer { position: absolute; left: 0; right: 0; bottom: 0; height: calc(min(var(--cart-n, 0), 5) * 18%); background: linear-gradient(#F4B942, #E2A72E); transition: height .6s cubic-bezier(.3,1.5,.5,1); }
+.foam { position: absolute; left: -2px; right: -2px; height: 8px; bottom: calc(min(var(--cart-n, 0), 5) * 18% - 4px); background: #fff; border-radius: 6px; transition: bottom .6s cubic-bezier(.3,1.5,.5,1); }
+.cart-count { right: -12px; top: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: var(--red); color: #fff; font-size: 12px; border: 2px solid var(--blue); }
+.bubble { position: fixed; z-index: 61; width: 6px; height: 6px; border-radius: 50%; background: #fff; pointer-events: none; }
+
+/* ---------- hoja ---------- */
+.sheet { padding: 10px 18px 22px; background: var(--bg); border-top: 3px solid var(--blue); border-radius: 22px 22px 0 0; }
+.sheet-grip { width: 44px; height: 5px; margin: 0 auto 14px; border-radius: 9px; background: rgba(29,78,137,.3); }
+.sheet h3 { font: 24px "Alfa Slab One"; color: var(--blue); }
+.sheet h3 small { font: 700 13px "DM Sans"; color: var(--red); }
+.sheet-items { display: grid; gap: 10px; margin: 16px 0; }
+.s-row { padding: 8px; border: 2px solid var(--blue); border-radius: 12px; background: var(--card); }
+.s-row img { border-radius: 8px; }
+.s-name b { font-size: 14px; }
+.s-name small { color: var(--red); font-weight: 700; }
+.qty button { border-radius: 9px; background: var(--blue); color: #fff; }
+.tab-name { gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.tab-name input, .auth-card input { padding: 13px 14px; border: 2px solid var(--blue); border-radius: 12px; background: var(--card); outline: none; }
+.tab-name input:focus, .auth-card input:focus { box-shadow: 3px 3px 0 var(--mustard); }
+.sheet-total { margin: 16px 0; font-weight: 700; }
+.sheet-total b { font: 26px "Alfa Slab One"; color: var(--blue); font-weight: 400; }
+.btn-main { padding: 16px; border-radius: 16px; background: var(--red); color: #fff; font-weight: 700; font-size: 16px; box-shadow: 4px 4px 0 var(--blue); transition: transform .12s, box-shadow .12s; }
+.btn-main:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--blue); }
+.btn-ghost { padding: 14px; margin-top: 10px; border-radius: 16px; border: 2px solid var(--blue); color: var(--blue); font-weight: 700; }
+
+/* ---------- estado ---------- */
+.s-status { padding: 24px 18px; background: var(--bg) var(--tile); background-size: 64px; }
+.st-card { width: 100%; padding: 28px 22px 22px; text-align: center; background: var(--card); border: 3px solid var(--blue); border-radius: 18px; box-shadow: 6px 6px 0 var(--blue); }
+.st-ico { width: 76px; height: 76px; margin: 0 auto 14px; padding: 18px; border-radius: 50%; background: #2E7D4F; color: #fff; }
+.s-status.enter .st-ico { animation: coin .8s cubic-bezier(.3,1.6,.5,1) both; }
+.s-status.enter .st-card { animation: plaque-drop .7s cubic-bezier(.3,1.5,.5,1) both; }
+.st-card h2 { font: 26px "Alfa Slab One"; color: var(--blue); }
+.st-sub { margin-top: 6px; color: var(--muted); font-size: 14px; }
+.steps { gap: 16px; margin: 22px 0; text-align: left; }
+.steps li .dot { width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2.5px solid var(--blue); background: var(--card); transition: background .4s; }
+.steps li.on .dot { background: var(--mustard); animation: base-pop .5s cubic-bezier(.3,1.8,.5,1); }
+.steps li b { color: var(--muted); transition: color .3s; }
+.steps li.on b { color: var(--blue); }
+.steps li small { color: var(--muted); font-size: 13px; }
+
+/* ---------- login / painel ---------- */
+.s-login { padding: 24px 20px; background: var(--blue) var(--tile); background-size: 64px; background-blend-mode: multiply; }
+.s-login > .back { width: 42px; height: 42px; border-radius: 12px; background: var(--card); color: var(--blue); }
+.auth-card { gap: 14px; padding: 28px 22px; background: var(--card); border: 3px solid var(--blue); border-radius: 18px; box-shadow: 0 0 0 5px var(--card), 0 0 0 8px var(--blue), 0 30px 60px rgba(0,0,0,.35); }
+.auth-logo { font: 18px "Alfa Slab One"; color: var(--red); }
+.auth-card h2 { font: 26px "Alfa Slab One"; color: var(--blue); }
+.auth-sub, .auth-hint { font-size: 14px; color: var(--muted); }
+.auth-card label { gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.auth-card.error input[name="password"] { border-color: var(--red); background: #FBE9E5; }
+.auth-err { color: var(--red); font-weight: 700; font-size: 14px; }
+.s-login.enter .auth-card { animation: plaque-drop .7s cubic-bezier(.3,1.5,.5,1) both; }
+.crack { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.crack path { fill: none; stroke: var(--red); stroke-width: 2.5; stroke-dasharray: 400; stroke-dashoffset: 400; animation: crack .35s ease-out forwards; }
+@keyframes crack { to { stroke-dashoffset: 0; } }
+
+.sw i { background: #C9C2B4; }
+.sw input:checked + i { background: #2E7D4F; }
+
+/* ---------- toasts ---------- */
+.toast { padding: 12px 18px; border-radius: 14px; background: var(--blue); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 4px 4px 0 var(--mustard); }
+
+/* ---------- efectos propios ---------- */
+.fx-brinde { background: rgba(20,58,104,.0); animation: fx-bg 2.2s ease forwards; color: #fff; }
+@keyframes fx-bg { 0% { background: rgba(20,58,104,0); } 12%, 82% { background: rgba(20,58,104,.92); } 100% { background: rgba(20,58,104,0); } }
+.fx-brinde .stage { position: relative; width: 260px; height: 200px; }
+.fx-brinde .mug { position: absolute; bottom: 30px; width: 86px; height: 120px; }
+.fx-brinde .mug.l { left: 0; transform-origin: 100% 100%; }
+.fx-brinde .mug.r { right: 0; transform-origin: 0 100%; }
+.fx-brinde .drop { position: absolute; left: 50%; top: 60px; width: 10px; height: 10px; border-radius: 50%; background: #F4B942; }
+.fx-brinde .drop:nth-child(odd) { background: #fff; }
+.fx-brinde .msg { position: absolute; left: 0; right: 0; bottom: -40px; text-align: center; font: 30px "Alfa Slab One"; color: var(--mustard); }
+.fx-brinde .msg small { display: block; font: 700 15px "DM Sans"; color: #fff; margin-top: 4px; }
+
+.fx-sino { color: var(--blue); }
+.fx-sino .bell-wrap { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+.fx-sino .bell { width: 110px; height: 110px; padding: 18px; border-radius: 50%; background: var(--mustard); border: 4px solid var(--blue); box-shadow: 6px 6px 0 var(--blue); }
+.fx-sino .ring { position: absolute; inset: 0; border: 4px solid var(--red); border-radius: 50%; opacity: 0; }
+.fx-sino .lbl { position: absolute; top: calc(50% + 100px); left: 0; right: 0; text-align: center; font: 22px "Alfa Slab One"; color: var(--blue); }
+
+.fx-tiles { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; perspective: 800px; place-items: stretch; }
+.fx-tiles i { background: var(--tile) center/100% 100%; border: .5px solid rgba(29,78,137,.2); backface-visibility: hidden; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="engine.js?v=5"></script>
+<script>
+(function () {
+  const { el, overlay, anim, rect, sleep, rand, $, $$ } = Rango;
+
+  const MUG = `<svg viewBox="0 0 86 120"><path d="M8 26h56v80a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="#F4B942" stroke="#fff" stroke-width="4"/><path d="M64 44h8a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10h-8" fill="none" stroke="#fff" stroke-width="5"/><path d="M4 30c0-12 8-20 18-18 4-8 18-10 24-2 10-4 22 2 22 14 0 4-4 8-8 8H10c-4 0-6-1-6-2z" fill="#fff"/><path d="M22 52v44M36 52v44M50 52v44" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+  Rango.start({
+    theme: "boteco",
+    cartIcon: `<span class="glass"><span class="beer"></span><span class="foam"></span></span>`,
+    homeDecor: `<div class="home-decor">${'<i></i>'.repeat(35)}</div>`,
+    fx: {
+      // azulejos que giran uno por uno, en diagonal
+      async intro(app) {
+        $$(".home-decor i", app).forEach((t, i) => {
+          const r = Math.floor(i / 7), c = i % 7;
+          t.style.setProperty("--d", (r + c) * 55 + "ms");
+          t.classList.add("flip");
+        });
+        await sleep(450);
+      },
+
+      // el plato vuela al vaso y el chopp sube con burbujas
+      async addToCart(img, target, item, tr) {
+        const a = rect(img), b = (tr || rect(target));
+        const f = el(`<div class="fly" style="background-image:url(${img.src});border:2px solid #1D4E89"></div>`);
+        Object.assign(f.style, { left: a.left + "px", top: a.top + "px", width: a.width + "px", height: a.height + "px" });
+        $(".fx-layer").appendChild(f);
+        const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+        await anim(f, [
+          { transform: "translate(0,0) rotate(0) scale(1)" },
+          { transform: `translate(${dx * .4}px,${dy * .4 - 140}px) rotate(-200deg) scale(.5)`, offset: .5 },
+          { transform: `translate(${dx}px,${dy}px) rotate(-380deg) scale(.08)`, opacity: .6 },
+        ], { duration: 720, easing: "cubic-bezier(.45,0,.55,1)" });
+        f.remove();
+        for (let i = 0; i < 7; i++) {
+          const bub = el('<span class="bubble"></span>');
+          bub.style.left = b.left + b.width / 2 + rand(-10, 10) + "px";
+          bub.style.top = b.top + b.height * .6 + "px";
+          $(".fx-layer").appendChild(bub);
+          anim(bub, [{ transform: "translateY(0) scale(1)", opacity: 1 }, { transform: `translate(${rand(-14, 14)}px,${rand(-50, -30)}px) scale(.3)`, opacity: 0 }], { duration: rand(500, 800), delay: i * 50, easing: "ease-out" }).then(() => bub.remove());
+        }
+      },
+
+      // dos chopps que brindan: ¡Saúde!
+      async orderSent({ name }) {
+        const o = overlay(`<div class="stage"><div class="mug l">${MUG}</div><div class="mug r" style="transform:scaleX(-1)">${MUG}</div><div class="msg">Saúde!<small>Pedido na cozinha, ${name}</small></div></div>`, "fx-brinde");
+        const L = $(".mug.l", o), Rm = $(".mug.r", o), msg = $(".msg", o);
+        msg.style.opacity = 0;
+        anim(L, [{ transform: "translateX(-260px) rotate(-30deg)" }, { transform: "translateX(28px) rotate(18deg)", offset: .7 }, { transform: "translateX(18px) rotate(8deg)" }], { duration: 650, easing: "cubic-bezier(.3,1.2,.5,1)" });
+        await anim(Rm, [{ transform: "scaleX(-1) translateX(-260px) rotate(-30deg)" }, { transform: "scaleX(-1) translateX(28px) rotate(18deg)", offset: .7 }, { transform: "scaleX(-1) translateX(18px) rotate(8deg)" }], { duration: 650, easing: "cubic-bezier(.3,1.2,.5,1)" });
+        const st = $(".stage", o);
+        anim(st, [{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], 260);
+        for (let i = 0; i < 16; i++) {
+          const d = el('<span class="drop"></span>');
+          st.appendChild(d);
+          const ang = rand(-170, -10) * Math.PI / 180, dist = rand(60, 130);
+          anim(d, [{ transform: "translate(-50%,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(ang) * dist}px,${Math.sin(ang) * dist}px) scale(.4)`, opacity: 0 }], { duration: rand(500, 800), easing: "cubic-bezier(.2,.8,.4,1)" });
+        }
+        anim(msg, [{ opacity: 0, transform: "scale(2.2) rotate(-8deg)" }, { opacity: 1, transform: "scale(1) rotate(-3deg)" }], { duration: 420, easing: "cubic-bezier(.3,1.6,.5,1)" });
+        await sleep(950);
+        anim(L, [{ transform: "translateX(18px) rotate(8deg)" }, { transform: "translateX(-300px) rotate(-20deg)" }], { duration: 400, easing: "ease-in" });
+        anim(Rm, [{ transform: "scaleX(-1) translateX(18px) rotate(8deg)" }, { transform: "scaleX(-1) translateX(-300px) rotate(-20deg)" }], { duration: 400, easing: "ease-in" });
+        await anim(msg, [{ opacity: 1 }, { opacity: 0, transform: "translateY(20px)" }], 350);
+        await sleep(150);
+        o.remove();
+      },
+
+      // sininho de balcão: plim!
+      async callWaiter() {
+        const o = overlay(`<div class="bell-wrap"><span class="ring"></span><span class="ring"></span><span class="ring"></span><div class="bell">${Rango.ICONS.bell}</div><div class="lbl">Plim! Garçom avisado</div></div>`, "fx-sino");
+        const bell = $(".bell", o), lbl = $(".lbl", o);
+        anim(o, [{ background: "rgba(246,239,227,0)" }, { background: "rgba(246,239,227,.9)" }], 200);
+        await anim(bell, [{ transform: "translateY(-300px)" }, { transform: "translateY(0) scale(1.15,.85)", offset: .7 }, { transform: "scale(1)" }], { duration: 520, easing: "cubic-bezier(.5,0,.5,1)" });
+        $$(".ring", o).forEach((r, i) => anim(r, [{ transform: "scale(.7)", opacity: .9 }, { transform: "scale(2.4)", opacity: 0 }], { duration: 900, delay: i * 180, easing: "ease-out" }));
+        anim(bell, [{ transform: "rotate(0)" }, { transform: "rotate(-18deg)" }, { transform: "rotate(14deg)" }, { transform: "rotate(-8deg)" }, { transform: "rotate(4deg)" }, { transform: "rotate(0)" }], 700);
+        anim(lbl, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 150 });
+        await sleep(900);
+        await anim(o, [{ opacity: 1 }, { opacity: 0 }], 300);
+        o.remove();
+      },
+
+      // contraseña mal: la placa tiembla y se raja
+      async loginError(card) {
+        Rango.bump(card, "shake");
+        const c = el(`<svg class="crack" viewBox="0 0 300 300" preserveAspectRatio="none"><path d="M300 40 L250 70 L262 96 L214 120 L228 150 L190 170"/></svg>`);
+        card.appendChild(c);
+        setTimeout(() => c.remove(), 1400);
+      },
+
+      // contraseña bien: azulejos cubren la pantalla y se dan vuelta mostrando el panel
+      async loginSuccess(card, goPanel) {
+        const cols = 6, rows = Math.ceil(innerHeight / (innerWidth / cols)) + 1;
+        const o = overlay(`${'<i></i>'.repeat(cols * rows)}`, "fx-tiles");
+        o.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+        const tiles = $$("i", o);
+        await Promise.all(tiles.map((t, i) => {
+          const r = Math.floor(i / cols), c = i % cols;
+          return anim(t, [{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0)" }], { duration: 380, delay: (r + c) * 35, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "both" });
+        }));
+        await goPanel();
+        await sleep(120);
+        await Promise.all(tiles.map((t, i) => {
+          const r = Math.floor(i / cols), c = i % cols;
+          return anim(t, [{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }], { duration: 340, delay: (r + c) * 35, easing: "ease-in" });
+        }));
+        o.remove();
+      },
+    },
+  });
+})();
+</script>
+</body>
+</html>

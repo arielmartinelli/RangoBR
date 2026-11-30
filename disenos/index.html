@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rango · Temas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #F4F2EE; --ink: #16140F; --muted: #6F6A60; --line: #E2DDD3; --card: #fff; --accent: #16140F; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: "Manrope", system-ui, sans-serif; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+.wrap { display: grid; grid-template-columns: 330px auto 300px; gap: 40px; justify-content: center; align-items: start; padding: 36px 28px; max-width: 1280px; margin: 0 auto; }
+h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.lead { margin: 8px 0 22px; color: var(--muted); line-height: 1.5; font-size: 14.5px; }
+.list { display: grid; gap: 10px; }
+.opt { display: grid; grid-template-columns: 40px 1fr; gap: 4px 14px; align-items: center; width: 100%; text-align: left; padding: 14px; border-radius: 16px; background: var(--card); border: 2px solid transparent; transition: border-color .2s, transform .2s; }
+.opt:hover { transform: translateX(3px); }
+.opt.on { border-color: var(--ink); }
+.num { grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; }
+.opt b { font-size: 16px; }
+.opt small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.dots { grid-column: 2; display: flex; gap: 5px; margin-top: 6px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+
+.phone { position: relative; width: 390px; height: 800px; border-radius: 54px; padding: 12px; background: #111; box-shadow: 0 40px 80px rgba(0,0,0,.25), inset 0 0 0 2px #333; }
+.phone::before { content: ""; position: absolute; left: 50%; top: 22px; width: 110px; height: 30px; margin-left: -55px; border-radius: 20px; background: #000; z-index: 2; }
+.phone iframe { width: 100%; height: 100%; border: 0; border-radius: 42px; background: #fff; display: block; }
+.open-link { display: block; margin-top: 14px; text-align: center; font-size: 13px; color: var(--muted); }
+.stage-col { display: grid; justify-items: center; min-width: 0; }
+.seg { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 99px; background: #E7E2D8; }
+.seg button { padding: 8px 18px; border-radius: 99px; font-size: 13.5px; font-weight: 600; color: var(--muted); transition: background .25s, color .25s, box-shadow .25s; }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.stage { position: relative; }
+.browser { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.08); }
+.browser .bar { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: #EDEAE4; border-bottom: 1px solid #DDD7CC; }
+.browser .bar i { width: 12px; height: 12px; border-radius: 50%; background: #D5CFC4; }
+.browser .bar span { margin-left: 18px; flex: 1; max-width: 520px; padding: 6px 14px; border-radius: 8px; background: #fff; font-size: 13px; color: var(--muted); }
+.browser iframe { width: 100%; height: calc(100% - 40px); border: 0; display: block; }
+.wrap.pc { grid-template-columns: 300px minmax(0, 1fr); max-width: 1500px; }
+.wrap.pc .side { grid-column: 1; grid-row: 2; }
+.wrap.pc .stage-col { grid-column: 2; grid-row: 1 / span 2; width: 100%; }
+
+.side h2 { margin: 0 0 4px; font-size: 22px; font-weight: 800; }
+.side .concept { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.side h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.acts { display: grid; gap: 8px; margin-bottom: 22px; }
+.act { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); transition: transform .15s, border-color .2s; }
+.act:hover { border-color: var(--ink); }
+.act:active { transform: scale(.97); }
+.act .k { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--bg); font-size: 15px; }
+.act span { display: grid; }
+.act b { font-size: 14px; }
+.act small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.note { padding: 14px; border-radius: 14px; background: #ECE8E0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+@media (max-width: 1100px) {
+  .wrap { grid-template-columns: 1fr; justify-items: center; gap: 24px; padding: 22px 16px; }
+  .intro, .side { width: 100%; max-width: 420px; }
+  .list { grid-template-columns: 1fr; }
+}
+@media (max-width: 440px) {
+  .phone { width: 100%; height: 78vh; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+  .phone::before { display: none; }
+  .phone iframe { border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Rango · 4 temas</h1>
+    <p class="lead">Cada restaurante elige el tema que mejor le queda desde su painel. Los cuatro tienen la misma app (QR del local, cardápio, pedido, llamar al garçom y login del painel); cambian el estilo y las animaciones. Probá las animaciones con los botones de la derecha o tocá directo en el teléfono.</p>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="stage-col" id="stagecol">
+    <div class="seg" role="tablist"><button class="on" data-mode="phone">Celular</button><button data-mode="pc">PC</button></div>
+    <div class="stage" id="stage">
+      <div class="phone" id="device"><iframe id="frame" title="Prototipo"></iframe></div>
+    </div>
+    <a class="open-link" id="open" target="_blank">Abrir en pantalla completa ↗</a>
+  </div>
+  <div class="side">
+    <h2 id="name"></h2>
+    <p class="concept" id="concept"></p>
+    <h3>Probar animaciones</h3>
+    <div class="acts" id="acts"></div>
+    <p class="note">En la demo, la contraseña del painel es <b>rango</b>. Cualquier otra muestra la animación de error.</p>
+  </div>
+</div>
+<script>
+const D = [
+  { file: "d1-boteco.html", n: "Boteco", color: "#1D4E89", pal: ["#1D4E89", "#F6EFE3", "#E2A72E", "#C2452D"],
+    short: "Azulejo portugués, placa de calle, retro y cálido.",
+    concept: "El boteco clásico brasileño: azulejos azules, la placa con el nombre del local y botones con sombra dura. Para bares, botecos y restaurantes tradicionales.",
+    fx: { intro: "Los azulejos giran uno por uno en diagonal y la placa cae con rebote", add: "El plato vuela girando hasta un vaso de chopp que se llena con cada ítem, con burbujas", order: "Dos chopps entran desde los costados y brindan: «Saúde!»", waiter: "Un timbre de mostrador cae, suena «plim» con ondas", ok: "Los azulejos tapan la pantalla y se dan vuelta mostrando el painel", bad: "La placa tiembla y se raja con una grieta roja" } },
+  { file: "d2-tropical.html", n: "Tropical", color: "#0E8A4F", pal: ["#0E8A4F", "#FFB627", "#FF5D73", "#5B2A86"],
+    short: "Colores de feira, manchas orgánicas, divertido.",
+    concept: "Colores de fruta (mango, guayaba, açaí, lima), formas orgánicas que se mueven solas y hojas que se mecen. Para lancherías, açaí, jugos, hamburgueserías y público joven.",
+    fx: { intro: "Las manchas explotan con rebote y cada letra del nombre salta", add: "El plato se hace una pelota y rebota hasta la bolsa, que se aplasta", order: "Explosión de confeti tropical y un sticker gigante «Pedido feito!»", waiter: "Una mano saluda con ondas de colores", ok: "Círculos de fruta llenan la pantalla desde el botón", bad: "La tarjeta tiembla como gelatina" } },
+  { file: "d3-gala.html", n: "Gala", color: "#A88A52", pal: ["#F6F1E7", "#A88A52", "#1A1714", "#8E2B3A"],
+    short: "Elegante y claro: marfil, negro y dorado.",
+    concept: "Alta gastronomía en versión luminosa: fondo marfil, detalles dorados, marco art déco, tipografía Playfair, fotos en forma de arco y movimientos lentos y precisos. Para restaurantes premium, vinerías y cocina de autor.",
+    fx: { intro: "Se dibuja el marco dorado, el rombo del logo gira y el nombre se cierra desde letras abiertas con brillo", add: "El plato se vuelve una moneda dorada que gira y deja una estela de destellos", order: "La comanda entra en un sobre, se cierra la solapa y se sella con lacre «R»", waiter: "Una copa de champagne se llena, suben burbujas y ondas doradas", ok: "Puertas art déco se cierran, brillan y se abren en 3D sobre el painel", bad: "Vaivén suave y mensaje en itálica bordó" } },
+  { file: "d4-madrugada.html", n: "Madrugada", color: "#E8A33D", pal: ["#121110", "#E8A33D", "#B8693D", "#EFE6D6"],
+    short: "Oscuro de bar: carbón, ámbar y cobre.",
+    concept: "Modo oscuro con luz cálida de barra: una lámpara colgante ilumina el nombre, letras condensadas, detalles en cobre y una barra de madera como carrito. Para bares, pubs, coctelerías y cervecerías.",
+    fx: { intro: "Baja una lámpara colgante balanceándose, parpadea y se prende iluminando el nombre", add: "El plato se vuelve un posavasos que baja a la barra y se desliza girando hasta el carrito", order: "Una coctelera de cobre se sacude, sirve el trago con hielo y aparece «Saindo!»", waiter: "Una cucharita golpea el vaso tres veces: «Tin tin!»", ok: "Salta la tapita de la botella y la espuma llena la pantalla", bad: "La luz parpadea y se corta, como un apagón" } },
+];
+const ACTS = [
+  ["intro", "▶", "Entrada", "intro"], ["add", "+", "Agregar al pedido", "add"], ["order", "✓", "Hacer el pedido", "order"],
+  ["waiter", "◔", "Llamar al garçom", "waiter"], ["login-ok", "→", "Login correcto", "ok"], ["login-bad", "✕", "Login incorrecto", "bad"],
+  ["panel", "▦", "Ver el painel", "panel"],
+];
+const PANEL_TXT = "Painel del restaurante: en PC con barra lateral, en el celular con menú deslizable. Visão geral, cardápio, pedidos, mesas y QR, links y Wi-Fi, y Aparência para elegir el tema.";
+const list = document.getElementById("list"), frame = document.getElementById("frame");
+let cur = 0;
+list.innerHTML = D.map((d, i) => `<button class="opt" data-i="${i}"><span class="num" style="background:${d.color}">${i + 1}</span><b>${d.n}</b><small>${d.short}</small><span class="dots">${d.pal.map((c) => `<i style="background:${c}"></i>`).join("")}</span></button>`).join("");
+function pick(i, keepFrame) {
+  cur = i;
+  const d = D[i];
+  document.querySelectorAll(".opt").forEach((o, j) => o.classList.toggle("on", i === j));
+  if (!keepFrame) frame.src = d.file;
+  const url = document.querySelector(".browser .bar span");
+  if (url) url.textContent = "userango.com.br/" + d.n.toLowerCase();
+  document.getElementById("open").href = d.file;
+  document.getElementById("name").textContent = `${i + 1}. ${d.n}`;
+  document.getElementById("concept").textContent = d.concept;
+  document.getElementById("acts").innerHTML = ACTS.map(([cmd, k, t, f]) => `<button class="act" data-cmd="${cmd}"><span class="k">${k}</span><span><b>${t}</b><small>${f === "panel" ? PANEL_TXT : d.fx[f]}</small></span></button>`).join("");
+  try { localStorage.setItem("rango-diseno", i); } catch (e) {}
+}
+list.addEventListener("click", (e) => { const b = e.target.closest(".opt"); if (b) pick(+b.dataset.i); });
+document.getElementById("acts").addEventListener("click", (e) => { const b = e.target.closest(".act"); if (b) frame.contentWindow.postMessage({ rango: b.dataset.cmd }, "*"); });
+// modo Celular / PC
+const stage = document.getElementById("stage"), device = document.getElementById("device"), wrap = document.querySelector(".wrap");
+let mode = "phone";
+function layout() {
+  if (mode !== "pc") { stage.style.width = stage.style.height = ""; return; }
+  const avail = Math.min(document.getElementById("stagecol").clientWidth, 1280);
+  const sc = Math.max(.3, avail / 1280);
+  device.style.transform = `scale(${sc})`;
+  stage.style.width = 1280 * sc + "px";
+  stage.style.height = 800 * sc + "px";
+}
+function setMode(m) {
+  if (m === mode) return;
+  mode = m;
+  document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
+  wrap.classList.toggle("pc", m === "pc");
+  const src = frame.src;
+  if (m === "pc") {
+    device.className = "browser";
+    device.innerHTML = `<div class="bar"><i></i><i></i><i></i><span>userango.com.br/${D[cur].n.toLowerCase()}</span></div>`;
+  } else {
+    device.className = "phone";
+    device.style.transform = "";
+    device.innerHTML = "";
+  }
+  device.appendChild(frame);
+  frame.src = src;
+  requestAnimationFrame(layout);
+  try { localStorage.setItem("rango-modo", m); } catch (e) {}
+}
+document.querySelector(".seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.mode); });
+addEventListener("resize", layout);
+// el selector de temas del painel avisa qué tema eligió
+addEventListener("message", (e) => {
+  const f = e.data && e.data.rangoPick;
+  const i = D.findIndex((d) => d.file === f);
+  if (i >= 0) pick(i, true);
+});
+let start = 0;
+try { start = +(localStorage.getItem("rango-diseno") || 0); } catch (e) {}
+if (!(start < D.length)) start = 0;
+pick(start >= 0 && start < D.length ? start : 0);
+try { if (localStorage.getItem("rango-modo") === "pc") setMode("pc"); } catch (e) {}
+</script>
+</body>
+</html>

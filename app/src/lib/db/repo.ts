@@ -1,0 +1,61 @@
+import type { Category, DayStats, EventType, Product, ProductInput, Restaurant, RestaurantUpdate, SessionUser } from "./types";
+
+/**
+ * Todo el acceso a datos pasa por esta interfaz.
+ * Hay dos implementaciones: Supabase (producción) y demo (archivo JSON local).
+ * Los métodos del painel reciben el restaurante ya autorizado por lib/auth.
+ */
+export interface Repo {
+  // público
+  getRestaurantBySlug(slug: string): Promise<Restaurant | null>;
+  getPublicMenu(restaurantId: string): Promise<{ categories: Category[]; products: Product[] }>;
+  trackEvent(slug: string, type: EventType): Promise<void>;
+
+  // sesión
+  signIn(email: string, password: string): Promise<SessionUser | null>;
+  signOut(): Promise<void>;
+  currentUser(): Promise<SessionUser | null>;
+  restaurantsForUser(user: SessionUser): Promise<Restaurant[]>;
+
+  // painel
+  updateRestaurant(id: string, patch: RestaurantUpdate): Promise<void>;
+  listCategories(restaurantId: string): Promise<Category[]>;
+  createCategory(restaurantId: string, name: string): Promise<void>;
+  renameCategory(restaurantId: string, id: string, name: string): Promise<void>;
+  deleteCategory(restaurantId: string, id: string): Promise<void>;
+  moveCategory(restaurantId: string, id: string, dir: -1 | 1): Promise<void>;
+  listProducts(restaurantId: string): Promise<Product[]>;
+  createProduct(restaurantId: string, input: ProductInput): Promise<void>;
+  updateProduct(restaurantId: string, id: string, input: Partial<ProductInput>): Promise<void>;
+  deleteProduct(restaurantId: string, id: string): Promise<void>;
+  moveProduct(restaurantId: string, id: string, dir: -1 | 1): Promise<void>;
+  uploadPhoto(restaurantId: string, file: File): Promise<string>;
+  stats(restaurantId: string, days: number): Promise<DayStats[]>;
+
+  // superadmin
+  listAllRestaurants(): Promise<Restaurant[]>;
+  createRestaurant(input: { slug: string; name: string; ownerEmail: string; ownerPassword: string; plan: Restaurant["plan"]; theme: Restaurant["theme"] }): Promise<void>;
+}
+
+/** reordena una lista moviendo un elemento una posición; devuelve [id, nuevaPosición][] */
+export function swapPositions<T extends { id: string; position: number }>(list: T[], id: string, dir: -1 | 1): [string, number][] {
+  const sorted = [...list].sort((a, b) => a.position - b.position);
+  const i = sorted.findIndex((x) => x.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= sorted.length) return [];
+  [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+  return sorted.map((x, k) => [x.id, k] as [string, number]).filter(([xid, k]) => list.find((x) => x.id === xid)!.position !== k);
+}
+
+export function initialsOf(name: string) {
+  return name.split(/\s+/).filter((w) => w.length > 2 || /^[A-ZÀ-Ú]/.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || name.slice(0, 2).toUpperCase();
+}
+
+export function emptyDays(days: number): DayStats[] {
+  const out: DayStats[] = [];
+  for (let d = days - 1; d >= 0; d--) {
+    const day = new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+    out.push({ day, scan: 0, review_click: 0, wifi_copy: 0, menu_open: 0 });
+  }
+  return out;
+}

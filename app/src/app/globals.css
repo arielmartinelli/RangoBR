@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+/* Marca Rango (landing, login, superadmin). La página del restaurante y el painel usan el tema del local. */
+@theme inline {
+  --color-brand: #E8572A;
+  --color-brand-dark: #B83F17;
+  --color-ink: #1C1714;
+  --color-cream: #FBF6EE;
+  --color-sand: #EFE6D8;
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
