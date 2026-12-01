@@ -44,13 +44,13 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
 
   // las secciones aparecen suavemente al bajar
   useEffect(() => {
-    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    const els = document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-in)");
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
     }, { rootMargin: "0px 0px -8% 0px" });
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, []);
+  }, [lang]); // al cambiar de idioma puede haber nodos nuevos: se vuelven a observar
 
   return (
     <main className="landing">
@@ -122,7 +122,7 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
         </div>
         <ol className="steps">
           {t.how.steps.map((s, i) => (
-            <li key={s.t} className="step" data-reveal style={{ "--d": i } as React.CSSProperties}>
+            <li key={i} className="step" data-reveal style={{ "--d": i } as React.CSSProperties}>
               <span className="step-n">{i + 1}</span>
               <h3>{s.t}</h3>
               <p>{s.d}</p>
@@ -136,7 +136,7 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
           <div className="section-head" data-reveal><h2>{t.features.title}</h2></div>
           <div className="features">
             {t.features.items.map((f, i) => (
-              <div key={f.t} className="feature" data-reveal style={{ "--d": i } as React.CSSProperties}>
+              <div key={i} className="feature" data-reveal style={{ "--d": i } as React.CSSProperties}>
                 <span className="feature-ic"><Svg d={ICONS[i]} /></span>
                 <h3>{f.t}</h3>
                 <p>{f.d}</p>
@@ -182,8 +182,8 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
       <section id="duvidas" className="lp-wrap section section-narrow">
         <div className="section-head" data-reveal><h2>{t.faq.title}</h2></div>
         <div className="faq" data-reveal>
-          {t.faq.items.map((f) => (
-            <details key={f.q}>
+          {t.faq.items.map((f, i) => (
+            <details key={i}>
               <summary>{f.q}<span className="faq-plus" aria-hidden /></summary>
               <p>{f.a}</p>
             </details>
