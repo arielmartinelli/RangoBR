@@ -172,9 +172,10 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
             <a href={DEMO} className="btn btn-primary">{t.plans.cardapio.cta}<Arrow /></a>
           </div>
           <div className="plan plan-dark" data-reveal style={{ "--d": 1 } as React.CSSProperties}>
-            <span className="plan-tag">{t.plans.soon}</span>
+            <span className="plan-tag">{t.plans.available}</span>
             <h3>{t.plans.garcom.name}</h3>
             <ul>{t.plans.garcom.items.map((x) => <li key={x}><Svg d='<path d="m5 12.5 4.5 4.5L19 7"/>' />{x}</li>)}</ul>
+            <a href={`${DEMO}/m/demo-mesa-1`} className="btn btn-light">{t.plans.garcom.cta}<Arrow /></a>
           </div>
         </div>
       </section>

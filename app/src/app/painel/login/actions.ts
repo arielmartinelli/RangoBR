@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { getStaff, homeFor } from "@/lib/ops/staff";
 
 export type LoginState = { error?: string; email?: string; to?: string; at?: number };
 
@@ -12,7 +13,10 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   if (!email || !password) return { error: "Preencha e-mail e senha.", email, at: Date.now() };
   const user = await db.signIn(email, password);
   if (!user) return { error: "E-mail ou senha incorretos.", email, at: Date.now() };
-  return { to: user.platformAdmin ? "/admin" : "/painel", at: Date.now() };
+  if (user.platformAdmin) return { to: "/admin", at: Date.now() };
+  // cada función entra a su pantalla: garçom al app, cozinha a la pantalla de pedidos, caixa al salão
+  const staff = await getStaff();
+  return { to: staff ? homeFor(staff.role) : "/painel", at: Date.now() };
 }
 
 export async function logout() {

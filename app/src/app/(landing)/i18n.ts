@@ -48,8 +48,8 @@ const pt = {
     },
     garcom: {
       name: "Rango Garçom",
-      items: ["Tudo do Rango Cardápio", "Pedido direto da mesa, por comanda", "Chamar garçom e pedir a conta", "Tela da cozinha e do bar", "Pix na mesa e mapa do salão"],
-      cta: "Quero saber quando sair",
+      items: ["Tudo do Rango Cardápio", "Pedido direto da mesa, por comanda", "Chamar garçom e pedir a conta", "App do garçom com avisos no celular", "Tela da cozinha e do bar", "Mapa do salão e caixa"],
+      cta: "Testar pedido na mesa",
     },
   },
   faq: {
@@ -112,8 +112,8 @@ const es: typeof pt = {
     },
     garcom: {
       name: "Rango Garçom",
-      items: ["Todo lo de Rango Cardápio", "Pedido directo desde la mesa, por comanda", "Llamar al mozo y pedir la cuenta", "Pantalla de cocina y barra", "Pix en la mesa y mapa del salón"],
-      cta: "Avisame cuando salga",
+      items: ["Todo lo de Rango Cardápio", "Pedido directo desde la mesa, por comanda", "Llamar al mozo y pedir la cuenta", "App del mozo con avisos en el celular", "Pantalla de cocina y barra", "Mapa del salón y caja"],
+      cta: "Probar pedido en la mesa",
     },
   },
   faq: {

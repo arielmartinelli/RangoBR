@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // npm run dev:demo usa su propia carpeta, así puede correr al lado del servidor normal
+  ...(process.env.RANGO_DEMO === "1" ? { distDir: ".next-demo" } : {}),
   // Sin cacheComponents: las páginas del painel dependen de la sesión y se renderizan en cada pedido.
   turbopack: {
     rules: {

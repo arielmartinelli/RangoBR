@@ -7,9 +7,13 @@ import { logout } from "../login/actions";
 import { selectRestaurant } from "./actions";
 import { Icon, type IconName } from "./icons";
 
-const NAV: { href: string; icon: IconName; label: string }[] = [
+type NavItem = { href: string; icon: IconName; label: string; garcom?: boolean; cashier?: boolean };
+const ALL_NAV: NavItem[] = [
   { href: "/painel", icon: "grid", label: "Visão geral" },
+  { href: "/painel/salao", icon: "table", label: "Salão", garcom: true, cashier: true },
   { href: "/painel/cardapio", icon: "menu", label: "Cardápio" },
+  { href: "/painel/mesas", icon: "qr", label: "Mesas e QR", garcom: true },
+  { href: "/painel/equipe", icon: "users", label: "Equipe e cozinha", garcom: true },
   { href: "/painel/links", icon: "link", label: "Links e Wi-Fi" },
   { href: "/painel/aparencia", icon: "palette", label: "Aparência" },
   { href: "/painel/qr", icon: "qr", label: "QR do local" },
@@ -20,10 +24,14 @@ type Props = {
   restaurants: { id: string; name: string }[];
   email: string;
   isAdmin: boolean;
+  role: string;
   children: ReactNode;
 };
 
-export function PanelShell({ restaurant, restaurants, email, isAdmin, children }: Props) {
+export function PanelShell({ restaurant, restaurants, email, isAdmin, role, children }: Props) {
+  const garcom = restaurant.plan === "garcom";
+  // el caixa solo ve el salão; las secciones del Garçom solo aparecen con ese plan
+  const NAV = ALL_NAV.filter((n) => (!n.garcom || garcom) && (role !== "cashier" || n.cashier) && !(garcom && n.href === "/painel/qr"));
   const path = usePathname();
   const [drawer, setDrawer] = useState(false);
   const nav = useRef<HTMLElement>(null);
@@ -73,6 +81,8 @@ export function PanelShell({ restaurant, restaurants, email, isAdmin, children }
         </nav>
 
         <div className="pn-side-foot">
+          {garcom && <a className="pn-link" href="/garcom" target="_blank" rel="noopener"><span className="pn-ic"><Icon name="bell" /></span><span>App do garçom</span></a>}
+          {garcom && role !== "cashier" && <a className="pn-link" href="/cozinha" target="_blank" rel="noopener"><span className="pn-ic"><Icon name="flame" /></span><span>Tela da cozinha</span></a>}
           <a className="pn-link" href={`/${restaurant.slug}`} target="_blank" rel="noopener"><span className="pn-ic"><Icon name="ext" /></span><span>Ver página do cliente</span></a>
           {/* <a> y no <Link>: carga completa para no arrastrar los estilos del tema al superadmin */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}

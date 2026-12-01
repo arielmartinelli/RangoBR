@@ -38,7 +38,7 @@ Una sola app y una sola base. Cada restaurante es un registro en `restaurants` c
 userango.com.br                        landing de venta
 userango.com.br/{slug}                 página del QR del local (reseñas, Wi-Fi, cardápio)
 userango.com.br/{slug}/cardapio        cardápio digital (solo lectura)
-userango.com.br/{slug}/mesa/{token}    cardápio con pedidos (QR de cada mesa, plan Garçom)
+userango.com.br/{slug}/m/{token}       cardápio con pedidos (QR de cada mesa, plan Garçom)
 
 userango.com.br/painel                 panel del dueño (ambos planes)
 userango.com.br/garcom                 PWA del garçom
@@ -203,12 +203,18 @@ Hay un canal por restaurante, filtrado por RLS. El KDS y la caja escuchan cambio
 | Fase | Entrega | Se puede vender como |
 |---|---|---|
 | **1** | Multi-tenant, auth, página del QR, cardápio, panel, PDF del QR, métricas básicas, alta y suscripción con Asaas | **Rango Cardápio** |
-| **2** | Mesas con token, pedidos, comandas por nombre, Chamar Garçom, PWA del garçom con push, asignación, KDS por sector, mapa de mesas, pedir conta (cobro manual) | **Rango Garçom** (beta) |
+| **2** ✅ | Mesas con token, pedidos, comandas por nombre, Chamar Garçom, PWA del garçom con push, asignación, KDS por sector, mapa de mesas, pedir conta (cobro manual, con 10% opcional y dividir) | **Rango Garçom** (beta) |
 | **3** | Pix dinámico en la mesa, dividir cuenta, 10%, cierre automático de la mesa | Rango Garçom completo |
 | **4** | NFC-e, impresión térmica por sector, reportes (ventas, tiempos, comisiones por garçom) | Diferencial frente a Goomer / Anota AI |
 | **5** | Integración TEF con maquininhas, según demanda | Upsell |
 
 ---
+
+### Cómo quedó la fase 2 (diferencias con el plan)
+- Adicionales y punto de la carne: por ahora van como **observación libre** por ítem ("sem cebola, ao ponto"). Los grupos de adicionales con precio quedan para más adelante.
+- Sin CPF en la comanda todavía: llega con la NFC-e (fase 4).
+- Escribir en las tablas del Garçom lo hace solo el servidor (clave de servicio), después de validar token de mesa o rol. RLS deja leer a los miembros (para Realtime) y no deja escribir a nadie más.
+- El 10% y dividir la cuenta ya están en el cobro manual del caixa/garçom; lo que queda para la fase 3 es el **Pix dinámico** y el cierre automático al pagar.
 
 ## 9. Decisiones abiertas
 1. **PSP para Pix en la mesa**: Asaas (mismo proveedor que la suscripción) o Mercado Pago (los restaurantes ya lo tienen). Recomendado: arrancar con uno solo.

@@ -19,11 +19,16 @@ export type Restaurant = {
   wifi_ssid: string;
   wifi_password: string;
   logo_url: string;
+  /** Rango Garçom: % de serviço sugerido na conta (0 = sem taxa) */
+  service_fee_pct: number;
+  /** Rango Garçom: como se escolhe o garçom de uma mesa */
+  assignment_mode: "sector" | "rotation";
   created_at: string;
   updated_at: string;
 };
 
-export type Category = { id: string; restaurant_id: string; name: string; position: number };
+/** station_id: para qué tela de cozinha/bar van os itens desta categoria (Rango Garçom) */
+export type Category = { id: string; restaurant_id: string; name: string; position: number; station_id?: string | null };
 
 export type Product = {
   id: string;
@@ -49,11 +54,13 @@ export type SessionUser = { id: string; email: string; platformAdmin: boolean };
 export type DemoDB = {
   restaurants: Restaurant[];
   users: { id: string; email: string; password: string; platform_admin: boolean }[];
-  members: { restaurant_id: string; user_id: string; role: string }[];
+  members: { restaurant_id: string; user_id: string; role: string; name?: string; email?: string; on_shift?: boolean; last_assigned_at?: string | null }[];
   categories: Category[];
   products: Product[];
   events: ({ restaurant_id: string } & DayStats)[];
+  /** tablas del Rango Garçom (mesas, pedidos, chamados…), ver lib/ops */
+  [table: string]: unknown;
 };
 
-export type RestaurantUpdate = Partial<Pick<Restaurant, "name" | "initials" | "tagline" | "theme" | "review_url" | "instagram" | "wifi_ssid" | "wifi_password" | "logo_url">>;
+export type RestaurantUpdate = Partial<Pick<Restaurant, "service_fee_pct" | "assignment_mode" | "name" | "initials" | "tagline" | "theme" | "review_url" | "instagram" | "wifi_ssid" | "wifi_password" | "logo_url">>;
 export type ProductInput = Pick<Product, "category_id" | "name" | "description" | "price_cents" | "photo_url" | "tag" | "available">;

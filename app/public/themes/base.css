@@ -102,6 +102,54 @@ h1, h2, h3, h4, p { margin: 0; }
 .steps li .dot { grid-row: span 2; }
 .steps li small { grid-column: 2; }
 
+/* comanda del cliente (plan Garçom): lista con estado, notas y conta */
+.st-list:empty { display: none; }
+.st-list { display: grid; gap: 2px; margin: -6px 0 18px; text-align: left; }
+.g-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); font-size: 14.5px; }
+.g-row:first-child { border-top: 0; }
+.g-q { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.g-n { display: grid; min-width: 0; }
+.g-n b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-n small { font-size: 12.5px; color: var(--muted); }
+.g-st { padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
+.st-preparing .g-st { background: color-mix(in srgb, #E8A33D 22%, transparent); color: var(--ink); }
+.st-ready .g-st { background: #2F9E5B; color: #fff; animation: g-ready 1.6s ease-in-out infinite; }
+.st-delivered { opacity: .6; }
+@keyframes g-ready { 50% { box-shadow: 0 0 0 5px rgba(47,158,91,.2); } }
+
+.s-line { display: grid; gap: 6px; }
+.s-note { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: calc(var(--radius) * .9); border: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent); color: var(--muted); }
+.s-note svg { flex: none; width: 15px; height: 15px; }
+.s-note input { flex: 1; min-width: 0; padding: 10px 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; outline: none; }
+.s-note:focus-within { border-style: solid; border-color: var(--accent); }
+.send-btn:disabled, .bill-btn:disabled { opacity: .6; }
+
+.s-bill .st-card { text-align: left; }
+.bill-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.bill-head .back { flex: none; display: grid; place-items: center; }
+.bill-head .back svg { width: 20px; height: 20px; }
+.bill-head small { display: block; font-size: 12.5px; color: var(--muted); }
+.bill-list { display: grid; gap: 14px; }
+.bill-tab { padding: 12px 14px 6px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+.bill-tab.me { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.bill-tab h4 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.bill-tab h4 em { margin-left: 6px; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-style: normal; font-weight: 700; vertical-align: 2px; }
+.bill-empty { padding: 18px 0; color: var(--muted); text-align: center; }
+.bill-sum { display: grid; gap: 6px; margin: 16px 0 4px; }
+.bill-sum:empty { display: none; }
+.bill-sum div { display: flex; justify-content: space-between; font-size: 14.5px; color: var(--muted); }
+.bill-sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.bill-sum .bill-total { margin-top: 4px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); font-size: 18px; color: var(--ink); }
+.bill-pay { display: grid; gap: 10px; margin: 16px 0 6px; }
+.bill-pay[hidden] { display: none; }
+.bill-q { font-size: 13px; font-weight: 700; color: var(--muted); }
+.pay-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pay-opt { padding: 12px 6px; border-radius: var(--radius); border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent); font-weight: 700; font-size: 14px; color: var(--ink); transition: background .2s, border-color .2s, color .2s, transform .15s; }
+.pay-opt:active { transform: scale(.96); }
+.pay-opt.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.bill-btn.done { filter: saturate(.4); }
+.bill-note { font-size: 12.5px; color: var(--muted); text-align: center; }
+
 /* login */
 .s-login.active { display: grid; place-items: center; }
 .s-login > .back { position: absolute; top: 16px; left: 16px; z-index: 3; }

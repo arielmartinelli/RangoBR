@@ -1,0 +1,42 @@
+/* pantalla de cocina (KDS): pensada para tablet o TV, se lee de lejos */
+.kds { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.kds-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border); background: #0C0B0A; }
+.kds-title { display: grid; margin-right: auto; }
+.kds-title b { font: 800 20px/1.1 var(--font-head); }
+.kds-title small { font-size: 12.5px; color: var(--muted); }
+.kds .rg-cats button { color: var(--ink); }
+.kds .rg-cats button.on { background: var(--ink); color: #121110; }
+.kds-board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 12px; overflow: hidden; }
+@media (max-width: 860px) { .kds-board { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } .kds { height: auto; min-height: 100dvh; overflow: visible; } }
+.kds-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding: 4px 4px 20px; scrollbar-width: thin; }
+.kds-col > h2 { position: sticky; top: -4px; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 6px 4px; background: var(--bg); font: 800 15px var(--font-head); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.kds-col > h2 em { min-width: 26px; height: 26px; display: grid; place-items: center; border-radius: 99px; background: var(--surface); color: var(--ink); font-style: normal; font-size: 13px; }
+.kds-new > h2 em { background: var(--accent); color: #fff; }
+.kds-empty { padding: 26px 10px; text-align: center; color: var(--muted); font-size: 14px; border: 1px dashed var(--border); border-radius: var(--radius); }
+
+.kds-t { --heat: #2F9E5B; display: grid; gap: 8px; padding: 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); border-top: 5px solid var(--heat); animation: kds-in .4s cubic-bezier(.2,.9,.3,1.1); }
+@keyframes kds-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.kds-t.heat-warn { --heat: #E8A33D; }
+.kds-t.heat-late { --heat: #E5484D; }
+.kds-t.heat-late .kds-time { animation: kds-blink 1.2s ease-in-out infinite; }
+.kds-t.heat-done { --heat: #4B4640; opacity: .75; }
+@keyframes kds-blink { 50% { opacity: .45; } }
+.kds-t > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kds-t > header b { font: 800 24px/1 var(--font-head); }
+.kds-time { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; background: color-mix(in srgb, var(--heat) 22%, transparent); color: var(--ink); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.kds-time svg { width: 15px; height: 15px; }
+.kds-meta { font-size: 13px; color: var(--muted); }
+.kds-t ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kds-i { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px; border-radius: calc(var(--radius) * .8); border: 1px solid var(--border); background: #24211E; text-align: left; transition: background .2s, transform .12s; }
+.kds-i:active:not(:disabled) { transform: scale(.98); }
+.kds-q { min-width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--ink); color: #121110; font: 800 18px var(--font-head); }
+.kds-n { display: grid; font-size: 17px; font-weight: 700; line-height: 1.2; }
+.kds-n small { margin-top: 3px; padding: 3px 7px; justify-self: start; border-radius: 6px; background: #E8A33D; color: #1A120A; font-size: 13px; font-weight: 800; }
+.kds-s { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.kds-i.st-preparing { background: rgba(232,163,61,.14); border-color: rgba(232,163,61,.5); }
+.kds-i.st-preparing .kds-s { color: #E8A33D; }
+.kds-i.st-ready { background: rgba(47,158,91,.14); border-color: rgba(47,158,91,.45); }
+.kds-i.st-ready .kds-s { color: #4CC27E; }
+.kds-i.st-ready .kds-n { text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }
+.kds-t footer { display: flex; gap: 8px; }
+.kds-t footer .rg-btn { padding: 13px; font-size: 15.5px; }

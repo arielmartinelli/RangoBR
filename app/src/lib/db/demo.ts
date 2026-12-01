@@ -21,7 +21,7 @@ let cacheMtime = 0;
 let writing: Promise<void> = Promise.resolve();
 
 /** Next puede cargar este módulo varias veces (páginas, rutas de API), así que se relee el archivo si cambió. */
-async function load(): Promise<DemoDB> {
+export async function load(): Promise<DemoDB> {
   try {
     const { mtimeMs } = await fs.stat(FILE);
     if (!cache || mtimeMs !== cacheMtime) {
@@ -34,7 +34,7 @@ async function load(): Promise<DemoDB> {
   }
   return cache!;
 }
-async function save() {
+export async function save() {
   const data = JSON.stringify(cache, null, 2);
   writing = writing.then(async () => {
     try {
@@ -197,11 +197,11 @@ export const demoRepo: Repo = {
     const id = randomUUID();
     db.restaurants.push({
       id, slug, name, initials: initialsOf(name), tagline: "", theme, plan, status: "trial",
-      review_url: "", instagram: "", wifi_ssid: "", wifi_password: "", logo_url: "", created_at: now(), updated_at: now(),
+      review_url: "", instagram: "", wifi_ssid: "", wifi_password: "", logo_url: "", service_fee_pct: 10, assignment_mode: "rotation", created_at: now(), updated_at: now(),
     });
     let user = db.users.find((u) => u.email.toLowerCase() === ownerEmail.toLowerCase());
     if (!user) { user = { id: randomUUID(), email: ownerEmail, password: ownerPassword, platform_admin: false }; db.users.push(user); }
-    db.members.push({ restaurant_id: id, user_id: user.id, role: "owner" });
+    db.members.push({ restaurant_id: id, user_id: user.id, role: "owner", name: "", email: ownerEmail, on_shift: false, last_assigned_at: null });
     const cid = randomUUID();
     db.categories.push({ id: cid, restaurant_id: id, name: "Cardápio", position: 0 });
     await save();

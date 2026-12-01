@@ -1,7 +1,7 @@
 import type { ThemeId } from "./db/types";
 
 /** versión de los archivos de /public/themes: subirla cuando cambien, para que los celulares no usen la copia vieja */
-export const THEME_ASSETS_VERSION = "1";
+export const THEME_ASSETS_VERSION = "2";
 
 export const THEME_META: Record<ThemeId, { name: string; desc: string; fonts: string; pal: string[]; accent: string }> = {
   boteco: {

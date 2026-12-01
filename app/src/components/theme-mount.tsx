@@ -10,6 +10,8 @@ export type PublicMenu = {
   categories: Pick<Category, "id" | "name">[];
   products: Pick<Product, "id" | "category_id" | "name" | "description" | "price_cents" | "photo_url" | "tag">[];
   plan: Plan;
+  /** Rango Garçom: % de serviço que se mostra na conta */
+  service_fee_pct?: number;
 };
 
 type RangoGlobal = { start?: (cfg: Record<string, unknown>) => void };
@@ -35,8 +37,9 @@ function loadScript(src: string) {
 /**
  * Monta el tema (motor en JS puro + animaciones del tema) con los datos del restaurante.
  * `preview` lo usa el painel para la vista previa (no registra métricas).
+ * `orderApi` (QR de mesa del plan Garçom) activa pedir, chamar garçom y pedir a conta.
  */
-export function ThemeMount({ theme, data, table, preview = false }: { theme: ThemeId; data: PublicMenu; table?: string; preview?: boolean }) {
+export function ThemeMount({ theme, data, table, preview = false, orderApi }: { theme: ThemeId; data: PublicMenu; table?: string; preview?: boolean; orderApi?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,9 +58,10 @@ export function ThemeMount({ theme, data, table, preview = false }: { theme: The
         table: table ?? "",
         trackUrl: preview ? "" : "/api/track",
         staffUrl: "/painel",
+        orderApi: preview ? "" : (orderApi ?? ""),
       });
     })().catch((e) => console.error(e));
-  }, [theme, data, table, preview]);
+  }, [theme, data, table, preview, orderApi]);
 
   return <div ref={ref} className="rango-mount" />;
 }

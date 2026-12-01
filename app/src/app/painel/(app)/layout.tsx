@@ -7,7 +7,7 @@ export const metadata = { title: "Painel" };
 
 /** el painel usa los colores y letras del tema del restaurante */
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  const { user, restaurant, restaurants } = await requireRestaurant();
+  const { user, restaurant, restaurants, role } = await requireRestaurant(["owner", "manager", "cashier"]);
   return (
     <>
       <link rel="stylesheet" href={THEME_META[restaurant.theme].fonts} precedence="fonts" />
@@ -18,6 +18,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         restaurants={restaurants.map((r) => ({ id: r.id, name: r.name }))}
         email={user.email}
         isAdmin={user.platformAdmin}
+        role={role}
       >
         {children}
       </PanelShell>

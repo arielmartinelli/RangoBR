@@ -18,7 +18,7 @@ async function refresh(slug: string) {
 
 /* ---------------- restaurante ---------------- */
 export async function selectRestaurant(id: string) {
-  const { restaurants } = await requireRestaurant();
+  const { restaurants } = await requireRestaurant(["owner", "manager", "cashier"]);
   if (!restaurants.some((r) => r.id === id)) return;
   (await cookies()).set(RESTAURANT_COOKIE, id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   revalidatePath("/painel", "layout");

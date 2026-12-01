@@ -1,0 +1,133 @@
+/* =====================================================================
+   Pantallas del equipo (Rango Garçom): garçom, cozinha y salão.
+   Usan los tokens del tema (--surface, --ink, --accent…) cuando están dentro del painel,
+   y los de Rango (.rg-app) en el app del garçom y la pantalla de la cozinha.
+   ===================================================================== */
+.rg-app {
+  --bg: #F4EEE4; --surface: #FFFFFF; --ink: #1C1714; --muted: #6E655C; --border: rgba(28,23,20,.12);
+  --accent: #E8572A; --on-accent: #FFFFFF; --radius: 14px; --font-head: var(--font-display, system-ui); --head-weight: 800;
+  min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-body);
+}
+.rg-app.rg-dark {
+  --bg: #121110; --surface: #1C1A18; --ink: #F1EAE0; --muted: #A2978A; --border: rgba(255,255,255,.1);
+}
+.rg-app button, .rg-sheet button, .rg-salao button { font: inherit; color: inherit; cursor: pointer; }
+.rg-app button:disabled, .rg-sheet button:disabled, .rg-salao button:disabled { opacity: .5; cursor: default; }
+
+/* estados de mesa / ítem (mismos colores en todas las pantallas) */
+.rg-free { --st: transparent; }
+.rg-busy { --st: #3E7BD6; }
+.rg-ready { --st: #2F9E5B; }
+.rg-call { --st: #E5484D; }
+.rg-bill { --st: #9B5DE5; }
+
+.rg-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
+.rg-chip.queued { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.rg-chip.preparing { background: rgba(232,163,61,.22); color: var(--ink); }
+.rg-chip.ready { background: #2F9E5B; color: #fff; }
+.rg-chip.delivered { background: transparent; border: 1px solid var(--border); }
+.rg-chip.canceled { text-decoration: line-through; }
+.rg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent) !important; font-weight: 700; font-size: 14.5px; transition: transform .12s, filter .2s; border: 0; }
+.rg-btn:active:not(:disabled) { transform: scale(.97); }
+.rg-btn.ghost { background: transparent; color: var(--ink) !important; border: 1px solid var(--border); }
+.rg-btn.ok { background: #2F9E5B; }
+.rg-btn.danger { background: transparent; color: #D0433A !important; border: 1px solid rgba(208,67,58,.35); }
+.rg-btn.sm { padding: 7px 11px; font-size: 13px; border-radius: calc(var(--radius) * .8); }
+.rg-btn.wide { width: 100%; }
+.rg-btn svg { width: 17px; height: 17px; flex: none; }
+.rg-input, .rg-select { width: 100%; padding: 11px 13px; border-radius: calc(var(--radius) * .85); border: 1px solid var(--border); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; outline: none; }
+.rg-input:focus, .rg-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.rg-muted { color: var(--muted); }
+.rg-err { padding: 10px 12px; border-radius: var(--radius); background: rgba(208,67,58,.1); color: #C2392F; font-size: 14px; font-weight: 600; }
+.rg-empty { padding: 26px 12px; text-align: center; color: var(--muted); font-size: 14.5px; }
+
+/* ---------------- mapa de mesas ---------------- */
+.rg-sector { display: grid; gap: 10px; }
+.rg-sector h3 { display: flex; align-items: baseline; gap: 8px; font: var(--head-weight, 700) 16px var(--font-head); text-transform: var(--head-case, none); }
+.rg-sector h3 small { font: 500 12.5px var(--font-body); color: var(--muted); text-transform: none; }
+.rg-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.rg-t { position: relative; display: grid; align-content: space-between; gap: 6px; min-height: 96px; padding: 10px 11px; border-radius: var(--radius); text-align: left; background: var(--surface); border: 1.5px solid var(--border); transition: transform .15s, box-shadow .2s, border-color .2s; }
+.rg-t:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,.08); }
+.rg-t:not(.rg-free) { border-color: var(--st); box-shadow: inset 0 4px 0 var(--st); }
+.rg-t.rg-free { border-style: dashed; background: transparent; }
+.rg-t.mine:not(.rg-free) { background: color-mix(in srgb, var(--st) 8%, var(--surface)); }
+.rg-t b { font: var(--head-weight, 800) 22px/1 var(--font-head); }
+.rg-t small { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.rg-t .rg-t-total { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.rg-t .rg-t-flag { position: absolute; top: 9px; right: 9px; padding: 2px 7px; border-radius: 99px; background: var(--st); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; }
+.rg-call .rg-t-flag, .rg-bill .rg-t-flag { animation: rg-pulse 1.3s ease-in-out infinite; }
+@keyframes rg-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--st) 25%, transparent); } }
+.rg-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
+.rg-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--st); vertical-align: -1px; }
+.rg-legend .rg-free i { border: 1.5px dashed var(--muted); }
+
+/* ---------------- hoja de detalle de mesa ---------------- */
+.rg-sheet-wrap { position: fixed; inset: 0; z-index: 80; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; justify-items: center; background: rgba(0,0,0,.45); animation: rg-fade .2s ease; }
+@media (min-width: 760px) { .rg-sheet-wrap { align-items: center; padding: 20px; } }
+@keyframes rg-fade { from { opacity: 0; } }
+.rg-sheet { width: min(620px, 100%); min-width: 0; overflow: hidden; max-height: min(92dvh, 900px); display: flex; flex-direction: column; border-radius: calc(var(--radius) * 1.4) calc(var(--radius) * 1.4) 0 0; background: var(--surface); color: var(--ink); font-family: var(--font-body); box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: rg-up .38s cubic-bezier(.2,.9,.3,1.05); }
+@media (min-width: 760px) { .rg-sheet { border-radius: calc(var(--radius) * 1.4); } }
+@keyframes rg-up { from { transform: translateY(40px); opacity: 0; } }
+.rg-sheet-h { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+.rg-sheet-h h2 { font: var(--head-weight, 800) 24px/1 var(--font-head); text-transform: var(--head-case, none); }
+.rg-sheet-h > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.rg-sheet-h small { font-size: 12.5px; color: var(--muted); }
+.rg-x { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); background: transparent; }
+.rg-x svg { width: 18px; height: 18px; }
+.rg-sheet-b { overflow-y: auto; padding: 14px 18px 20px; display: grid; gap: 16px; overscroll-behavior: contain; }
+.rg-block { display: grid; gap: 8px; }
+.rg-block > h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.rg-calls { display: grid; gap: 8px; }
+.rg-callrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--st) 12%, transparent); border: 1px solid color-mix(in srgb, var(--st) 40%, transparent); }
+.rg-callrow > span { flex: 1; min-width: 0; display: grid; font-size: 14.5px; }
+.rg-callrow small { color: var(--muted); font-size: 12.5px; }
+.rg-tab { border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 12px; }
+.rg-tab-h { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0 4px; font-weight: 700; }
+.rg-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14.5px; }
+.rg-item .q { font-weight: 800; font-variant-numeric: tabular-nums; }
+.rg-item .n { display: grid; min-width: 0; }
+.rg-item .n small { font-size: 12.5px; color: var(--muted); }
+.rg-item .acts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.rg-item.is-canceled .n b { text-decoration: line-through; color: var(--muted); }
+.rg-money { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.rg-money div { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; }
+.rg-money b { font-variant-numeric: tabular-nums; }
+.rg-money .big { padding-top: 6px; border-top: 1px solid var(--border); font-size: 18px; font-weight: 800; }
+.rg-money .due b { color: var(--accent); }
+.rg-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.rg-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.rg-pay { display: grid; gap: 10px; }
+.rg-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rg-seg button { padding: 10px 6px; border-radius: calc(var(--radius) * .8); border: 1.5px solid var(--border); background: transparent; font-weight: 700; font-size: 14px; }
+.rg-seg button.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.rg-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rg-row > .rg-input { flex: 1; min-width: 120px; }
+.rg-quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.rg-sheet-f { display: flex; gap: 8px; padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+.rg-sheet-f .rg-btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; white-space: nowrap; }
+@media (max-width: 480px) { .rg-sheet-f .rg-btn svg { display: none; } }
+
+/* lançar pedido */
+.rg-picker { display: grid; gap: 10px; }
+.rg-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.rg-cats button { flex: none; padding: 7px 13px; border-radius: 99px; border: 1px solid var(--border); background: transparent; font-size: 13.5px; font-weight: 600; }
+.rg-cats button.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.rg-prods { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
+.rg-prod { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: calc(var(--radius) * .8); border: 1px solid var(--border); }
+.rg-prod > span { flex: 1; min-width: 0; display: grid; font-size: 14.5px; }
+.rg-prod small { font-size: 12.5px; color: var(--muted); }
+.rg-qty { display: flex; align-items: center; gap: 8px; }
+.rg-qty button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); background: transparent; font-size: 18px; font-weight: 700; line-height: 1; }
+.rg-qty button.add { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.rg-qty b { min-width: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* toast */
+.rg-toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 120; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: var(--radius, 12px); background: #1C1714; color: #fff; font: 600 14px var(--font-body, system-ui); box-shadow: 0 16px 40px rgba(0,0,0,.3); transform: translateX(-50%); animation: rg-toast 2.8s cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
+@keyframes rg-toast { 0% { opacity: 0; transform: translate(-50%, 14px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 6px); } }
+
+/* interruptor (en el painel lo pone base.css del tema) */
+.rg-app .sw { position: relative; flex: none; width: 46px; height: 28px; }
+.rg-app .sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
+.rg-app .sw i { position: absolute; inset: 0; border-radius: 99px; transition: background .25s; }
+.rg-app .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3,1.4,.5,1); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.rg-app .sw input:checked + i::after { transform: translateX(18px); }

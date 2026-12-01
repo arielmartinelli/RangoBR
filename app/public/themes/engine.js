@@ -36,12 +36,14 @@
     plus: s('<path d="M12 5v14M5 12h14"/>'),
     minus: s('<path d="M5 12h14"/>'),
     lock: s('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
+    receipt: s('<path d="M6 3.5h12v17l-2.2-1.4-1.9 1.4-1.9-1.4-1.9 1.4-1.9-1.4L6 20.5z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/>'),
+    note: s('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
     insta: s('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r=".9" fill="currentColor"/>'),
   };
   R.ICONS = ICONS;
 
   /* ---------------- estado ---------------- */
-  const state = { cart: {}, cat: null, screen: "home", busy: false, flights: 0, timers: [], navigating: false };
+  const state = { cart: {}, notes: {}, cat: null, screen: "home", busy: false, flights: 0, timers: [], navigating: false, sending: false, guest: null, poll: null, pay: "Pix", readySeen: {} };
   let cfg, fx, app, rest, data, ordering;
 
   const prodById = (id) => data.products.find((p) => p.id === id);
@@ -134,6 +136,7 @@
       </div>`);
     if (rest.instagram) links.push(linkBtn("link-insta", "insta", "Instagram", esc(rest.instagram), links.length));
     if (ordering) links.push(linkBtn("link-waiter", "bell", "Chamar garçom", "Ele vem até a sua mesa", links.length));
+    if (ordering) links.push(linkBtn("link-bill", "receipt", "Meus pedidos e conta", "Acompanhe e peça a conta", links.length, 'data-go="bill"'));
     const cartIcon = cfg.cartIcon || ICONS.bag;
     return `
 <div class="device">
@@ -165,15 +168,37 @@
   <section class="screen s-status" data-screen="status">
     <div class="st-card">
       <div class="st-ico">${ICONS.check}</div>
-      <h2>Pedido na cozinha!</h2>
+      <h2 class="st-h">Pedido na cozinha!</h2>
       <p class="st-sub"></p>
       <ol class="steps">
         <li class="on"><span class="dot"></span><b>Recebido</b><small>A cozinha já viu</small></li>
         <li><span class="dot"></span><b>Preparando</b><small>Com carinho</small></li>
-        <li><span class="dot"></span><b>A caminho</b><small>Já vai chegar na mesa</small></li>
+        <li><span class="dot"></span><b>Pronto</b><small>Já vai chegar na mesa</small></li>
       </ol>
+      <div class="st-list" aria-live="polite"></div>
       <button class="btn-main" data-go="menu">Pedir mais alguma coisa</button>
+      <button class="btn-ghost" data-go="bill">${ICONS.receipt}<span>Ver pedidos e conta</span></button>
       <button class="btn-ghost link-waiter">${ICONS.bell}<span>Chamar garçom</span></button>
+    </div>
+  </section>
+
+  <section class="screen s-status s-bill" data-screen="bill">
+    <div class="st-card bill-card">
+      <div class="bill-head">
+        <button class="back" data-go="home" aria-label="Voltar">${ICONS.back}</button>
+        <div><small>${esc(rest.name)}${rest.table ? " · Mesa " + esc(rest.table) : ""}</small><h2>Pedidos e conta</h2></div>
+      </div>
+      <div class="bill-list" aria-live="polite"></div>
+      <div class="bill-sum"></div>
+      <div class="bill-pay">
+        <p class="bill-q">Como vai pagar?</p>
+        <div class="pay-opts" role="radiogroup" aria-label="Forma de pagamento">
+          ${["Pix", "Cartão", "Dinheiro"].map((m, i) => `<button class="pay-opt${i === 0 ? " on" : ""}" data-pay="${m}" role="radio" aria-checked="${i === 0}">${m}</button>`).join("")}
+        </div>
+        <button class="btn-main bill-btn">Pedir a conta</button>
+        <p class="bill-note">O garçom traz a conta e a maquininha até a mesa.</p>
+      </div>
+      <button class="btn-ghost" data-go="menu">${ICONS.menu}<span>Pedir mais alguma coisa</span></button>
     </div>
   </section>
 
@@ -235,14 +260,15 @@
     app.style.setProperty("--cart-n", n);
     $(".sheet-items", app).innerHTML = Object.entries(state.cart).filter(([, q]) => q > 0).map(([id, q]) => {
       const m = prodById(id);
-      return `<div class="s-row">${m.photo_url ? `<img src="${esc(m.photo_url)}" alt="">` : ""}<span class="s-name"><b>${esc(m.name)}</b><small>${fmt(m.price_cents * q)}</small></span>
-        <span class="qty"><button data-dec="${id}" aria-label="Menos">${ICONS.minus}</button><b>${q}</b><button data-inc="${id}" aria-label="Mais">${ICONS.plus}</button></span></div>`;
+      return `<div class="s-line"><div class="s-row">${m.photo_url ? `<img src="${esc(m.photo_url)}" alt="">` : ""}<span class="s-name"><b>${esc(m.name)}</b><small>${fmt(m.price_cents * q)}</small></span>
+        <span class="qty"><button data-dec="${id}" aria-label="Menos">${ICONS.minus}</button><b>${q}</b><button data-inc="${id}" aria-label="Mais">${ICONS.plus}</button></span></div>
+        ${ordering ? `<label class="s-note">${ICONS.note}<input data-note="${id}" maxlength="140" placeholder="Observação (ex.: sem cebola, ao ponto)" value="${esc(state.notes[id] || "")}"></label>` : ""}</div>`;
     }).join("") || `<p class="s-empty">Seu pedido está vazio</p>`;
     $(".sheet-total b", app).textContent = fmt(cartTotal());
   }
 
   /* ---------------- navegación: sale una, después entra la otra ---------------- */
-  const ORDER = ["home", "menu", "status"];
+  const ORDER = ["home", "menu", "status", "bill"];
   async function go(name) {
     if (state.screen === name || state.navigating) return;
     state.navigating = true;
@@ -259,6 +285,8 @@
     to.classList.add("active");
     to.scrollTop = 0;
     if (name === "menu") { renderItems(); track("menu_open"); }
+    // estado y conta se actualizan solos mientras están abiertos
+    if (name === "status" || name === "bill") { renderGuest(); refresh(); startPoll(); } else stopPoll();
     void to.offsetWidth;
     to.classList.add("enter");
     if (!REDUCED) await R.anim(to, [{ opacity: 0, transform: `translateX(${22 * dir}px)` }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(0,0,.2,1)", fill: "none" });
@@ -302,28 +330,121 @@
     R.bump($(".cart-count", app), "pop");
   }
 
+  /* ---------------- API de la mesa ---------------- */
+  async function api(body) {
+    const res = await fetch(cfg.orderApi, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error(data.error || "Sem conexão. Tente de novo.");
+    return data;
+  }
+  const TAB_KEY = () => "rango-tab-" + rest.slug;
+  const myTab = () => { try { return localStorage.getItem(TAB_KEY()) || ""; } catch (e) { return ""; } };
+  const myLabel = () => myTab() || "Mesa " + rest.table;
+
   async function sendOrder() {
-    if (!cartCount() || state.busy || state.navigating) return;
-    const name = $(".tab-name input", app).value.trim() || (rest.table ? "Mesa " + rest.table : "Cliente");
+    if (!cartCount() || state.busy || state.navigating || state.sending) return;
+    const input = $(".tab-name input", app);
+    const name = input.value.replace(/\s+/g, " ").trim().slice(0, 30);
+    try { if (name) localStorage.setItem(TAB_KEY(), name); } catch (e) {}
+    const items = Object.entries(state.cart).filter(([, q]) => q > 0).map(([id, q]) => ({ product_id: id, qty: q, notes: state.notes[id] || "" }));
+    const btn = $(".send-btn", app);
+    state.sending = true; btn.disabled = true; btn.textContent = "Enviando…";
+    let res;
+    try { res = await api({ action: "order", tab: name || myLabel(), items }); }
+    catch (e) { R.toast(e.message); R.vibrate([30, 60, 30]); return; }
+    finally { state.sending = false; btn.disabled = false; btn.textContent = "Enviar para a cozinha"; }
+    const total = cartTotal(), count = cartCount();
     openSheet(false);
     R.vibrate([10, 40, 20]);
     await sleep(320);
-    await runFx(() => fx.orderSent({ name, count: cartCount(), total: cartTotal() }));
-    state.cart = {};
+    await runFx(() => fx.orderSent({ name: res.tab, count, total }));
+    state.cart = {}; state.notes = {};
     renderCart();
-    $(".st-sub", app).textContent = `Comanda de ${name}${rest.table ? " · Mesa " + rest.table : ""}`;
-    const steps = $$(".steps li", app);
-    steps.forEach((s, i) => s.classList.toggle("on", i === 0));
+    if (res.state) state.guest = res.state;
     await go("status");
-    state.timers.push(setTimeout(() => steps[1].classList.add("on"), 2600));
-    state.timers.push(setTimeout(() => { steps[2].classList.add("on"); R.toast("Seu pedido está a caminho!"); }, 6000));
   }
 
   async function callWaiter() {
     if (state.busy || state.navigating || !ordering) return;
     R.vibrate(15);
+    let res;
+    try { res = await api({ action: "call", type: "waiter" }); }
+    catch (e) { R.toast(e.message); return; }
     await runFx(() => fx.callWaiter());
-    R.toast(rest.table ? `Avisamos o garçom da mesa ${rest.table}` : "Avisamos o garçom");
+    R.toast(res.already ? "O garçom já foi avisado. Ele está a caminho!" : `Avisamos o garçom da mesa ${rest.table}`);
+    refresh();
+  }
+
+  async function requestBill() {
+    if (state.busy || state.navigating || state.sending) return;
+    const btn = $(".bill-btn", app);
+    state.sending = true; btn.disabled = true;
+    let res;
+    try { res = await api({ action: "call", type: "bill", note: state.pay }); }
+    catch (e) { R.toast(e.message); return; }
+    finally { state.sending = false; btn.disabled = false; }
+    R.vibrate(15);
+    await runFx(() => (fx.billRequested || fx.callWaiter)());
+    R.toast(res.already ? "A conta já foi pedida. O garçom está a caminho!" : "Pronto! O garçom já vai trazer a conta.");
+    await refresh();
+  }
+
+  /* ---------------- estado de la mesa (se actualiza solo) ---------------- */
+  const STATUS = { queued: "Na fila", preparing: "Preparando", ready: "Pronto", delivered: "Na mesa" };
+  async function refresh() {
+    if (!ordering) return;
+    try {
+      const prev = state.guest;
+      state.guest = await api();
+      // la mesa se cerró (pagó): se empieza de cero
+      if (prev && prev.session_id && !state.guest.session_id) R.toast("Conta fechada. Obrigado e volte sempre!");
+      // aviso cuando algo de mi comanda queda pronto
+      const mine = state.guest.items.filter((i) => i.tab.toLowerCase() === myLabel().toLowerCase());
+      const fresh = mine.filter((i) => i.status === "ready" && !state.readySeen[i.id]);
+      fresh.forEach((i) => (state.readySeen[i.id] = 1));
+      if (prev && fresh.length) { R.toast(fresh.length === 1 ? `${fresh[0].name} está pronto!` : "Seu pedido está pronto!"); R.vibrate([20, 60, 20]); }
+      renderGuest();
+    } catch (e) { /* sin conexión: se reintenta en el próximo ciclo */ }
+  }
+  function startPoll() { stopPoll(); state.poll = setInterval(() => { if (!document.hidden) refresh(); }, 5000); }
+  function stopPoll() { if (state.poll) clearInterval(state.poll); state.poll = null; }
+
+  function itemRow(i) {
+    return `<div class="g-row st-${i.status}"><span class="g-q">${i.qty}×</span><span class="g-n"><b>${esc(i.name)}</b>${i.notes ? `<small>${esc(i.notes)}</small>` : ""}</span><span class="g-st">${STATUS[i.status] || ""}</span></div>`;
+  }
+
+  function renderGuest() {
+    const g = state.guest;
+    if (!g || !app) return;
+    const label = myLabel();
+    const isMe = (t) => t.toLowerCase() === label.toLowerCase();
+    const mine = g.items.filter((i) => isMe(i.tab));
+    // pantalla de estado: el paso más atrasado de lo que todavía no llegó a la mesa
+    const pending = mine.filter((i) => i.status !== "delivered");
+    const stage = !mine.length ? -1 : !pending.length ? 3 : pending.some((i) => i.status === "queued") ? 0 : pending.some((i) => i.status === "preparing") ? 1 : 2;
+    $$('.screen[data-screen="status"] .steps li', app).forEach((li, i) => li.classList.toggle("on", stage >= i));
+    $(".st-h", app).textContent = stage < 0 ? "Nada pedido ainda" : stage === 0 ? "Pedido na cozinha!" : stage === 1 ? "Preparando seu pedido" : stage === 2 ? "Pronto! Já vai chegar" : "Tudo na mesa. Bom apetite!";
+    $(".st-sub", app).textContent = `Comanda de ${label}${rest.table ? " · Mesa " + rest.table : ""}`;
+    $(".st-list", app).innerHTML = mine.slice().reverse().map(itemRow).join("");
+
+    // conta: todo lo de la mesa, por comanda (la mía primero)
+    const tabs = [...new Set(g.items.map((i) => i.tab))].sort((a, b) => Number(isMe(b)) - Number(isMe(a)));
+    $(".bill-list", app).innerHTML = g.items.length
+      ? tabs.map((t) => {
+        const its = g.items.filter((i) => i.tab === t);
+        const sub = its.reduce((a, i) => a + i.qty * i.unit_price_cents, 0);
+        return `<div class="bill-tab${isMe(t) ? " me" : ""}"><h4><span>${esc(t)}${isMe(t) ? " <em>você</em>" : ""}</span><b>${fmt(sub)}</b></h4>${its.map(itemRow).join("")}</div>`;
+      }).join("")
+      : `<p class="bill-empty">Nada pedido nesta mesa ainda.</p>`;
+    const pct = g.service_fee_pct || 0, fee = Math.round((g.subtotal_cents * pct) / 100);
+    $(".bill-sum", app).innerHTML = g.items.length
+      ? `<div><span>Consumo</span><b>${fmt(g.subtotal_cents)}</b></div>${pct ? `<div><span>Serviço (${pct}%, opcional)</span><b>${fmt(fee)}</b></div>` : ""}<div class="bill-total"><span>Total</span><b>${fmt(g.subtotal_cents + fee)}</b></div>`
+      : "";
+    $(".bill-pay", app).hidden = !g.items.length;
+    const asked = Boolean(g.calls && g.calls.bill);
+    $(".bill-btn", app).textContent = asked ? "Conta pedida · o garçom já vem" : "Pedir a conta";
+    $(".bill-btn", app).classList.toggle("done", asked);
   }
 
   /* ---------------- eventos ---------------- */
@@ -344,6 +465,8 @@
       if (t.classList.contains("sheet-back")) { openSheet(false); return; }
       if (t.classList.contains("send-btn")) { sendOrder(); return; }
       if (t.classList.contains("link-waiter")) { callWaiter(); return; }
+      if (t.classList.contains("bill-btn")) { requestBill(); return; }
+      if (t.dataset.pay) { state.pay = t.dataset.pay; $(".pay-opt", app).forEach((b) => { b.classList.toggle("on", b === t); b.setAttribute("aria-checked", String(b === t)); }); return; }
       if (t.classList.contains("link-review")) { R.bump(t, "pressed"); track("review_click"); window.open(rest.reviewUrl, "_blank", "noopener"); return; }
       if (t.classList.contains("link-insta")) { R.bump(t, "pressed"); window.open("https://instagram.com/" + rest.instagram.replace(/^@/, ""), "_blank", "noopener"); return; }
       if (t.classList.contains("wifi-top")) { const w = t.parentElement; w.classList.toggle("open"); t.setAttribute("aria-expanded", w.classList.contains("open")); return; }
@@ -355,6 +478,8 @@
       }
     });
     window.addEventListener("resize", moveChipInd);
+    app.addEventListener("input", (e) => { const id = e.target.dataset && e.target.dataset.note; if (id) state.notes[id] = e.target.value; });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && state.poll) refresh(); });
   }
 
   /* ---------------- arranque ----------------
@@ -365,7 +490,8 @@
     data = cfg.data;
     const r = data.restaurant;
     rest = { slug: r.slug, name: r.name, initials: r.initials || r.name.slice(0, 2).toUpperCase(), tagline: r.tagline, table: cfg.table || "", reviewUrl: r.review_url, instagram: r.instagram, logoUrl: r.logo_url, wifi: { ssid: r.wifi_ssid, pass: r.wifi_password } };
-    ordering = data.plan === "garcom" && cfg.ordersEnabled === true; // los pedidos llegan en la fase 2
+    // se pide solo desde el QR de una mesa (plan Garçom): cfg.orderApi lo pone la página /[slug]/m/[token]
+    ordering = data.plan === "garcom" && Boolean(cfg.orderApi);
     state.cat = (data.categories.find((c) => data.products.some((p) => p.category_id === c.id)) || data.categories[0] || {}).id;
     fx = REDUCED ? Object.assign({}, DEFAULT_FX) : Object.assign({}, DEFAULT_FX, cfg.fx || {});
     app = cfg.mount;
@@ -374,6 +500,12 @@
     app.innerHTML = template();
     renderCart();
     bind();
+    if (ordering) {
+      const tabInput = $(".tab-name input", app);
+      tabInput.value = myTab();
+      tabInput.maxLength = 30;
+      refresh();
+    }
 
     // un escaneo por sesión del navegador
     try { const k = "rango-scan-" + rest.slug; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); track("scan"); } } catch (e) { track("scan"); }

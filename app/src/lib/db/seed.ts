@@ -9,6 +9,11 @@ import type { DemoDB } from "./types";
 const R1 = "00000000-0000-4000-8000-000000000001";
 const C = (n: number) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;
 const P = (n: number) => `00000000-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`;
+const SEC = (n: number) => `00000000-0000-4000-8000-0000000003${String(n).padStart(2, "0")}`;
+const ST = (n: number) => `00000000-0000-4000-8000-0000000004${String(n).padStart(2, "0")}`;
+const T = (n: number) => `00000000-0000-4000-8000-0000000005${String(n).padStart(2, "0")}`;
+/** el QR de la mesa N del demo: /boteco-da-vila/m/demo-mesa-N */
+export const demoTableToken = (n: number) => `demo-mesa-${n}`;
 
 export const DEMO_RESTAURANT_ID = R1;
 export const DEMO_EMAIL = "dono@botecodavila.com.br";
@@ -16,10 +21,13 @@ export const DEMO_PASSWORD = "rango";
 
 export function demoSeed(): DemoDB {
   const now = new Date().toISOString();
+  // Rango Garçom: dos telas de preparo, dos praças y 12 mesas
+  const stations = [{ id: ST(1), name: "Cozinha" }, { id: ST(2), name: "Bar" }];
+  const sectors = [{ id: SEC(1), name: "Salão" }, { id: SEC(2), name: "Varanda" }];
   const cats = [
-    { id: C(1), name: "Petiscos" },
-    { id: C(2), name: "Pratos" },
-    { id: C(3), name: "Bebidas" },
+    { id: C(1), name: "Petiscos", station_id: ST(1) },
+    { id: C(2), name: "Pratos", station_id: ST(1) },
+    { id: C(3), name: "Bebidas", station_id: ST(2) },
   ];
   const prods: [string, number, string, string, number, string, string][] = [
     // [id, categoria, nome, descrição, preço, foto, etiqueta]
@@ -47,15 +55,34 @@ export function demoSeed(): DemoDB {
   return {
     restaurants: [{
       id: R1, slug: "boteco-da-vila", name: "Boteco da Vila", initials: "BV",
-      tagline: "Petiscos, chopp gelado e samba desde 1998", theme: "boteco", plan: "cardapio", status: "trial",
+      tagline: "Petiscos, chopp gelado e samba desde 1998", theme: "boteco", plan: "garcom", status: "trial", service_fee_pct: 10, assignment_mode: "rotation",
       review_url: "https://g.page/r/boteco-da-vila/review", instagram: "@botecodavila",
       wifi_ssid: "BotecoDaVila", wifi_password: "caipirinha2026", logo_url: "", created_at: now, updated_at: now,
     }],
     users: [
       { id: "demo-owner", email: DEMO_EMAIL, password: DEMO_PASSWORD, platform_admin: false },
       { id: "demo-admin", email: "admin@rango.app", password: DEMO_PASSWORD, platform_admin: true },
+      { id: "demo-waiter-1", email: "carla@botecodavila.com.br", password: DEMO_PASSWORD, platform_admin: false },
+      { id: "demo-waiter-2", email: "diego@botecodavila.com.br", password: DEMO_PASSWORD, platform_admin: false },
+      { id: "demo-kitchen", email: "cozinha@botecodavila.com.br", password: DEMO_PASSWORD, platform_admin: false },
+      { id: "demo-cashier", email: "caixa@botecodavila.com.br", password: DEMO_PASSWORD, platform_admin: false },
     ],
-    members: [{ restaurant_id: R1, user_id: "demo-owner", role: "owner" }],
+    members: [
+      { restaurant_id: R1, user_id: "demo-owner", role: "owner", name: "Seu Zé", email: DEMO_EMAIL, on_shift: false, last_assigned_at: null },
+      { restaurant_id: R1, user_id: "demo-waiter-1", role: "waiter", name: "Carla", email: "carla@botecodavila.com.br", on_shift: true, last_assigned_at: null },
+      { restaurant_id: R1, user_id: "demo-waiter-2", role: "waiter", name: "Diego", email: "diego@botecodavila.com.br", on_shift: true, last_assigned_at: null },
+      { restaurant_id: R1, user_id: "demo-kitchen", role: "kitchen", name: "Cozinha", email: "cozinha@botecodavila.com.br", on_shift: false, last_assigned_at: null },
+      { restaurant_id: R1, user_id: "demo-cashier", role: "cashier", name: "Caixa", email: "caixa@botecodavila.com.br", on_shift: false, last_assigned_at: null },
+    ],
+    stations: stations.map((x, i) => ({ ...x, restaurant_id: R1, position: i })),
+    sectors: sectors.map((x, i) => ({ ...x, restaurant_id: R1, position: i })),
+    sector_waiters: [
+      { restaurant_id: R1, sector_id: SEC(1), user_id: "demo-waiter-1" },
+      { restaurant_id: R1, sector_id: SEC(2), user_id: "demo-waiter-2" },
+    ],
+    dining_tables: Array.from({ length: 12 }, (_, i) => ({
+      id: T(i + 1), restaurant_id: R1, sector_id: i < 8 ? SEC(1) : SEC(2), label: String(i + 1), token: demoTableToken(i + 1), position: i,
+    })),
     categories: cats.map((c, i) => ({ ...c, restaurant_id: R1, position: i })),
     products: prods.map(([id, ci, name, description, price_cents, img, tag], i) => ({
       id, restaurant_id: R1, category_id: cats[ci].id, name, description, price_cents,
