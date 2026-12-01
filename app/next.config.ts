@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // la tarjeta de WhatsApp lee del disco las fuentes y las fotos JPG del demo:
+  // se declaran para que Vercel las incluya en el servidor
+  outputFileTracingIncludes: {
+    "/opengraph-image": ["./assets/fonts/*.ttf", "./public/demo/*.jpg"],
+    "/\\[slug\\]/opengraph-image": ["./assets/fonts/*.ttf", "./public/demo/*.jpg"],
+  },
   experimental: {
     // fotos del cardápio (ya llegan achicadas desde el navegador)
     serverActions: { bodySizeLimit: "4mb" },
