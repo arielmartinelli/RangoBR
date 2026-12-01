@@ -9,7 +9,7 @@ import { useToast } from "../toast";
 const fmt = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",");
 const priceInput = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
-/** achica la foto en el navegador (máx. 1000 px, WebP) para que suba rápido y no pese en el celular del cliente */
+/** achica la foto en el navegador (máx. 1000 px, JPEG) para que suba rápido, no pese en el celular del cliente y sirva para la vista previa de WhatsApp */
 async function shrink(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) return file;
   const bmp = await createImageBitmap(file).catch(() => null);
@@ -19,8 +19,8 @@ async function shrink(file: File): Promise<File> {
   canvas.width = Math.round(bmp.width * scale);
   canvas.height = Math.round(bmp.height * scale);
   canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.82));
-  return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".webp", { type: "image/webp" }) : file;
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.82));
+  return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
 }
 
 export function MenuEditor({ categories, products }: { categories: Category[]; products: Product[] }) {

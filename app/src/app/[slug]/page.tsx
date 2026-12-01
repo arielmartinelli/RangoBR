@@ -15,7 +15,15 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await load((await params).slug);
   if (!r) return { title: "Rango" };
-  return { title: r.name, description: r.tagline || `Cardápio digital de ${r.name}` };
+  // texto de la tarjeta de WhatsApp: la frase del local y lo que se encuentra al escanear
+  const has = ["cardápio com fotos e preços", r.review_url && "avaliação no Google", r.wifi_ssid && "senha do Wi-Fi"].filter(Boolean).join(", ");
+  const description = `${r.tagline ? r.tagline + ". " : ""}Veja o ${has}.`;
+  return {
+    title: r.name,
+    description,
+    openGraph: { type: "website", siteName: "Rango", locale: "pt_BR", title: `${r.name} · Cardápio digital`, description, url: `/${r.slug}` },
+    twitter: { card: "summary_large_image", title: `${r.name} · Cardápio digital`, description },
+  };
 }
 
 /** la página que abre el QR del restaurante */
