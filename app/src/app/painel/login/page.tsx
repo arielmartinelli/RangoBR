@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { redirect } from "next/navigation";
 import { db, DEMO_MODE } from "@/lib/db";
 import { LoginForm } from "./login-form";
@@ -14,8 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="min-h-dvh grid place-items-center bg-cream px-4 py-10 font-sans text-ink">
       <div className="w-full max-w-sm">
-        <Link href="/" className="mb-8 flex items-center justify-center gap-2 font-display text-2xl font-extrabold tracking-tight">
-          <span className="grid size-9 place-items-center rounded-xl bg-brand text-white">R</span> Rango
+        <Link href="/" className="mb-8 flex justify-center" aria-label="Rango">
+          <Logo size={40} />
         </Link>
         <div className="rounded-3xl bg-white p-7 shadow-[0_30px_80px_-30px_rgba(28,23,20,.35)] ring-1 ring-black/5">
           <h1 className="font-display text-2xl font-extrabold tracking-tight">Painel do restaurante</h1>

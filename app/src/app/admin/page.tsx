@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { requireAdmin } from "@/lib/auth";
 import { db, DEMO_MODE } from "@/lib/db";
 import { THEME_META } from "@/lib/themes";
@@ -14,7 +15,7 @@ export default async function AdminPage() {
   return (
     <main className="min-h-dvh bg-cream font-sans text-ink">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-        <span className="flex items-center gap-2 font-display text-xl font-extrabold"><span className="grid size-8 place-items-center rounded-lg bg-brand text-white">R</span> Rango · Superadmin</span>
+        <span className="flex items-center gap-3"><Logo size={32} /><span className="font-display text-xl font-extrabold text-ink/40">superadmin</span></span>
         <form action={logout} className="flex items-center gap-3 text-sm text-ink/60">{user.email}<button className="rounded-full px-3 py-1.5 font-semibold text-ink ring-1 ring-ink/15 hover:bg-white">Sair</button></form>
       </header>
       <div className="mx-auto grid max-w-6xl gap-6 px-5 pb-16 lg:grid-cols-[1fr_360px]">

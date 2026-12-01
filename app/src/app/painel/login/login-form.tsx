@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { LogoMark } from "@/components/logo";
 import { login, type LoginState } from "./actions";
 
 const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,7 +64,7 @@ export function LoginForm() {
         <div className="veil-circle absolute rounded-full bg-brand" style={{ transform: "scale(0)" }} />
         <div className="veil-mark absolute inset-0 grid place-items-center opacity-0">
           <div className="flex items-center gap-3 font-display text-5xl font-extrabold tracking-tight text-white">
-            <span className="grid size-16 place-items-center rounded-2xl bg-white text-brand">R</span> Rango
+            <LogoMark size={76} inverse /> rango
           </div>
         </div>
       </div>
