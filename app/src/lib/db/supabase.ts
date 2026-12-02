@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY, SUPABASE_URL } from "../env";
 import { REMEMBER_COOKIE, rememberFrom, withRemember } from "../remember";
+import { trialEndsFrom } from "../billing";
 import { emptyDays, initialsOf, swapPositions, type Repo } from "./repo";
 import type { Category, Product, Restaurant, SessionUser } from "./types";
 
@@ -149,8 +150,12 @@ export const supabaseRepo: Repo = {
       userId = list.data.users.find((u) => u.email?.toLowerCase() === ownerEmail.toLowerCase())?.id;
     }
     if (!userId) throw new Error(created.error?.message ?? "Não foi possível criar o usuário");
-    const r = check(await admin.from("restaurants").insert({ slug, name, initials: initialsOf(name), plan, theme }).select("id").single()) as { id: string };
+    const r = check(await admin.from("restaurants").insert({ slug, name, initials: initialsOf(name), plan, theme, status: "trial", trial_ends_at: trialEndsFrom() }).select("id").single()) as { id: string };
     check(await admin.from("members").insert({ restaurant_id: r.id, user_id: userId, role: "owner" }));
     check(await admin.from("categories").insert({ restaurant_id: r.id, name: "Cardápio", position: 0 }));
+  },
+  async updateBilling(id, patch) {
+    // con la sesión del superadmin: RLS y el trigger restaurants_protect_billing lo permiten solo a él
+    check(await (await sb()).from("restaurants").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id));
   },
 };

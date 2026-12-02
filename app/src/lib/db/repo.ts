@@ -1,4 +1,4 @@
-import type { Category, DayStats, EventType, Product, ProductInput, Restaurant, RestaurantUpdate, SessionUser } from "./types";
+import type { BillingUpdate, Category, DayStats, EventType, Product, ProductInput, Restaurant, RestaurantUpdate, SessionUser } from "./types";
 
 /**
  * Todo el acceso a datos pasa por esta interfaz.
@@ -36,6 +36,8 @@ export interface Repo {
   // superadmin
   listAllRestaurants(): Promise<Restaurant[]>;
   createRestaurant(input: { slug: string; name: string; ownerEmail: string; ownerPassword: string; plan: Restaurant["plan"]; theme: Restaurant["theme"] }): Promise<void>;
+  /** plan, estado y fin de la prueba (solo superadmin) */
+  updateBilling(id: string, patch: BillingUpdate): Promise<void>;
 }
 
 /** reordena una lista moviendo un elemento una posición; devuelve [id, nuevaPosición][] */

@@ -8,6 +8,13 @@
 .pn-email { padding: 6px 12px 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pn-select { width: 100%; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--ink); font: inherit; }
 .pn-live { color: var(--ink); text-decoration: none; }
+.pn-live.off i { background: #C2452D; animation: none; }
+
+/* prueba gratis / plan pausado (lib/billing.ts) */
+.pn-billing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 18px; padding: 12px 16px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); font-size: 14px; line-height: 1.45; }
+.pn-billing a { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--accent); color: var(--on-accent) !important; font-weight: 700; text-decoration: none; }
+.pn-billing.soon { border-color: #E8A33D; background: color-mix(in srgb, #E8A33D 14%, var(--surface)); }
+.pn-billing.off { border-color: #C2452D; background: color-mix(in srgb, #C2452D 12%, var(--surface)); }
 .pn-trend.down { color: #C2452D; }
 .pn-help { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .pn-error { font-size: 14px; font-weight: 600; color: #C2452D; }

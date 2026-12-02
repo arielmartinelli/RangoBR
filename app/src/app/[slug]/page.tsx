@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { DemoBack } from "@/components/demo-back";
+import { Unavailable } from "@/components/unavailable";
+import { isOpen } from "@/lib/billing";
 import { ThemeMount, type PublicMenu } from "@/components/theme-mount";
 import { DEMO_RESTAURANT_ID } from "@/lib/db/seed";
 import { db, THEMES, type ThemeId } from "@/lib/db";
@@ -15,8 +17,14 @@ async function load(slug: string) {
   return r;
 }
 
+/** con la prueba vencida o el plan pausado, el QR muestra un aviso en lugar del cardápio */
+async function loadOpen(slug: string) {
+  const r = await load(slug);
+  return r && isOpen(r) ? r : null;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const r = await load((await params).slug);
+  const r = await loadOpen((await params).slug);
   if (!r) return { title: "Rango" };
   // texto de la tarjeta de WhatsApp: la frase del local y lo que se encuentra al escanear
   const has = ["cardápio com fotos e preços", r.review_url && "avaliação no Google", r.wifi_ssid && "senha do Wi-Fi"].filter(Boolean).join(", ");
@@ -35,6 +43,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
   const { mesa, tema, preview } = await searchParams;
   const r = await load(slug);
   if (!r) notFound();
+  if (!isOpen(r)) return <Unavailable name={r.name} />;
   // vista previa desde el painel (Aparência): otro tema y sin contar métricas
   const isPreview = preview === "1";
   // restaurante de demostración: botón para volver a la landing (en el idioma que eligió)

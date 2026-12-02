@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { trialEndsFrom } from "@/lib/billing";
 import { db, THEMES, type ThemeId } from "@/lib/db";
+import type { BillingUpdate } from "@/lib/db/types";
 
 export type AdminState = { ok?: string; error?: string; at?: number };
 
@@ -27,4 +29,28 @@ export async function createRestaurant(_prev: AdminState, f: FormData): Promise<
   }
   revalidatePath("/admin");
   return { ok: `Criado: /${slug}`, at: Date.now() };
+}
+
+/**
+ * Plan y prueba de un restaurante (botones de la lista del superadmin).
+ *  activate: plan pago al día · extend: 14 días más de prueba desde hoy o desde el fin actual
+ *  pause: sin pagar (QR y pedidos pausados) · plan_cardapio / plan_garcom: cambia el plan
+ */
+export async function setBilling(f: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(f.get("id") ?? "");
+  const op = String(f.get("op") ?? "");
+  const r = (await db.listAllRestaurants()).find((x) => x.id === id);
+  if (!r) return;
+  let patch: BillingUpdate | null = null;
+  if (op === "activate") patch = { status: "active", trial_ends_at: null };
+  else if (op === "extend") {
+    const from = r.status === "trial" && r.trial_ends_at && new Date(r.trial_ends_at) > new Date() ? new Date(r.trial_ends_at) : new Date();
+    patch = { status: "trial", trial_ends_at: trialEndsFrom(from) };
+  } else if (op === "pause") patch = { status: "past_due" };
+  else if (op === "plan_cardapio") patch = { plan: "cardapio" };
+  else if (op === "plan_garcom") patch = { plan: "garcom" };
+  if (!patch) return;
+  await db.updateBilling(id, patch);
+  revalidatePath("/admin");
 }

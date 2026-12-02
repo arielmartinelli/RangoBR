@@ -5,6 +5,7 @@ import path from "node:path";
 import { cookies } from "next/headers";
 import { SESSION_SECRET } from "../env";
 import { REMEMBER_COOKIE, withRemember } from "../remember";
+import { isOpen, trialEndsFrom } from "../billing";
 import { emptyDays, initialsOf, swapPositions, type Repo } from "./repo";
 import { demoSeed } from "./seed";
 import type { DemoDB, SessionUser } from "./types";
@@ -75,7 +76,7 @@ export const demoRepo: Repo = {
   async trackEvent(slug, type) {
     const db = await load();
     const r = db.restaurants.find((x) => x.slug === slug);
-    if (!r) return;
+    if (!r || !isOpen(r)) return;
     const day = now().slice(0, 10);
     let row = db.events.find((e) => e.restaurant_id === r.id && e.day === day);
     if (!row) { row = { restaurant_id: r.id, day, scan: 0, review_click: 0, wifi_copy: 0, menu_open: 0 }; db.events.push(row); }
@@ -199,7 +200,7 @@ export const demoRepo: Repo = {
     if (db.restaurants.some((r) => r.slug === slug)) throw new Error("Esse endereço já está em uso");
     const id = randomUUID();
     db.restaurants.push({
-      id, slug, name, initials: initialsOf(name), tagline: "", theme, plan, status: "trial",
+      id, slug, name, initials: initialsOf(name), tagline: "", theme, plan, status: "trial", trial_ends_at: trialEndsFrom(),
       review_url: "", instagram: "", wifi_ssid: "", wifi_password: "", logo_url: "", service_fee_pct: 10, assignment_mode: "rotation", created_at: now(), updated_at: now(),
     });
     let user = db.users.find((u) => u.email.toLowerCase() === ownerEmail.toLowerCase());
@@ -207,6 +208,13 @@ export const demoRepo: Repo = {
     db.members.push({ restaurant_id: id, user_id: user.id, role: "owner", name: "", email: ownerEmail, on_shift: false, last_assigned_at: null });
     const cid = randomUUID();
     db.categories.push({ id: cid, restaurant_id: id, name: "Cardápio", position: 0 });
+    await save();
+  },
+  async updateBilling(id, patch) {
+    const db = await load();
+    const r = db.restaurants.find((x) => x.id === id);
+    if (!r) return;
+    Object.assign(r, patch, { updated_at: now() });
     await save();
   },
 };

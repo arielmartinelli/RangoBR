@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { isOpen } from "../billing";
 import { db } from "../db";
 import type { Category, Product, Restaurant } from "../db/types";
 import { OpsError } from "./errors";
@@ -164,7 +165,7 @@ export type GuestCtx = { restaurant: Restaurant; table: DiningTable };
 export async function guestTable(slug: string, token: string): Promise<GuestCtx | null> {
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(token)) return null;
   const restaurant = await db.getRestaurantBySlug(slug);
-  if (!restaurant || restaurant.plan !== "garcom" || !["trial", "active"].includes(restaurant.status)) return null;
+  if (!restaurant || restaurant.plan !== "garcom" || !isOpen(restaurant)) return null;
   const [table] = await store.list<DiningTable>("dining_tables", { match: { restaurant_id: restaurant.id, token } });
   return table ? { restaurant, table } : null;
 }
@@ -422,6 +423,7 @@ export async function resolveCall(ctx: StaffCtx, callId: string) {
 
 export async function staffOrder(ctx: StaffCtx, tableId: string, tabLabel: string, lines: OrderLine[]) {
   must(ctx, ...FLOOR);
+  if (!isOpen(ctx.restaurant)) fail("Os pedidos estão pausados: o período de teste terminou. Fale com o dono do restaurante.");
   const [table] = await store.list<DiningTable>("dining_tables", { match: { restaurant_id: ctx.restaurant.id, id: tableId } });
   if (!table) fail("Mesa não encontrada.");
   // si un garçom abre la mesa al lanzar el pedido, la mesa queda con él

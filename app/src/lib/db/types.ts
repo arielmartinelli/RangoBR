@@ -14,6 +14,8 @@ export type Restaurant = {
   theme: ThemeId;
   plan: Plan;
   status: Status;
+  /** fin de la prueba gratis (status 'trial'). null = no vence. Ver lib/billing.ts */
+  trial_ends_at?: string | null;
   review_url: string;
   instagram: string;
   wifi_ssid: string;
@@ -61,6 +63,9 @@ export type DemoDB = {
   /** tablas del Rango Garçom (mesas, pedidos, chamados…), ver lib/ops */
   [table: string]: unknown;
 };
+
+/** lo que solo el superadmin cambia: plan, estado y fin de la prueba */
+export type BillingUpdate = Partial<Pick<Restaurant, "plan" | "status" | "trial_ends_at">>;
 
 export type RestaurantUpdate = Partial<Pick<Restaurant, "service_fee_pct" | "assignment_mode" | "name" | "initials" | "tagline" | "theme" | "review_url" | "instagram" | "wifi_ssid" | "wifi_password" | "logo_url">>;
 export type ProductInput = Pick<Product, "category_id" | "name" | "description" | "price_cents" | "photo_url" | "tag" | "available">;

@@ -24,6 +24,7 @@ export default async function TablePage({ params }: Props) {
   if (!g) {
     // restaurante sin plan Garçom o QR viejo: se muestra la página normal del local
     const r = await db.getRestaurantBySlug(slug);
+    // (si la prueba venció, la página del local muestra el aviso de pausado)
     if (r && r.status !== "canceled") redirect(`/${r.slug}`);
     notFound();
   }
