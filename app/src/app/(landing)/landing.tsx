@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
 import { DICT, type Lang } from "./i18n";
 
@@ -23,6 +23,18 @@ const ICONS = [
 const Svg = ({ d, className }: { d: string; className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden dangerouslySetInnerHTML={{ __html: d }} />
 );
+type CSSVars = React.CSSProperties & Record<`--${string}`, number | string>;
+/** cada palabra sube desde abajo de su línea (los títulos aparecen palabra por palabra) */
+const Words = ({ text, from = 0 }: { text: string; from?: number }) => (
+  <>
+    {text.split(" ").map((w, i) => (
+      <span key={i}>
+        <span className="w" style={{ "--w": from + i } as CSSVars}><span>{w}</span></span>{" "}
+      </span>
+    ))}
+  </>
+);
+
 const Arrow = () => <Svg d='<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>' className="btn-arrow" />;
 
 export function Landing({ initialLang }: { initialLang: Lang }) {
@@ -42,6 +54,43 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
     setTheme(id);
   };
 
+  const mainRef = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const stepsRef = useRef<HTMLOListElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+
+  // efectos atados al scroll: barra de progreso, header compacto, parallax del hero y los pasos que se encienden
+  useEffect(() => {
+    const main = mainRef.current, hero = heroRef.current, steps = stepsRef.current, bar = barRef.current;
+    if (!main || !hero || !steps || !bar) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0, lastScrolled = "", lastLit = -1;
+    const update = () => {
+      raf = 0;
+      const y = scrollY, vh = innerHeight;
+      const max = document.documentElement.scrollHeight - vh;
+      bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+      const scrolled = y > 8 ? "1" : "0";
+      if (scrolled !== lastScrolled) { main.dataset.scrolled = scrolled; lastScrolled = scrolled; }
+      if (reduce) return;
+      hero.style.setProperty("--hero", Math.min(1, Math.max(0, y / (vh * 0.9))).toFixed(3));
+      // la línea de los pasos avanza mientras la sección cruza la pantalla
+      const r = steps.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (vh * 0.8 - r.top) / (r.height + vh * 0.25)));
+      steps.style.setProperty("--line", p.toFixed(3));
+      const lit = p <= 0.02 ? 0 : p < 0.5 ? 1 : p < 0.98 ? 2 : 3;
+      if (lit !== lastLit) {
+        steps.querySelectorAll(".step").forEach((el, i) => el.classList.toggle("lit", i < lit));
+        lastLit = lit;
+      }
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); cancelAnimationFrame(raf); };
+  }, []);
+
   // las secciones aparecen suavemente al bajar
   useEffect(() => {
     const els = document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-in)");
@@ -53,7 +102,7 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
   }, [lang]); // al cambiar de idioma puede haber nodos nuevos: se vuelven a observar
 
   return (
-    <main className="landing">
+    <main className="landing" ref={mainRef}>
       <header className="lp-header">
         <div className="lp-wrap lp-header-in">
           <Link href="/" aria-label="Rango"><Logo size={34} /></Link>
@@ -72,13 +121,14 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
             <Link href="/painel/login" className="btn btn-quiet">{t.nav.login}</Link>
           </div>
         </div>
+        <span className="lp-progress" ref={barRef} aria-hidden />
       </header>
 
-      <section className="lp-wrap hero">
+      <section className="lp-wrap hero" ref={heroRef}>
         <div className="hero-copy">
           <p className="pill hero-in" style={{ "--d": 0 } as React.CSSProperties}><span className="pill-dot" />{t.hero.badge}</p>
           <h1 className="hero-title hero-in" style={{ "--d": 1 } as React.CSSProperties}>
-            {t.hero.title1} <span className="hero-accent">{t.hero.title2}</span>
+            <Words text={t.hero.title1} /><span className="hero-accent"><Words text={t.hero.title2} from={t.hero.title1.split(" ").length} /></span>
           </h1>
           <p className="hero-sub hero-in" style={{ "--d": 2 } as React.CSSProperties}>{t.hero.sub}</p>
           <div className="hero-ctas hero-in" style={{ "--d": 3 } as React.CSSProperties}>
@@ -92,7 +142,7 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
 
         <div className="hero-demo hero-in" style={{ "--d": 2 } as React.CSSProperties}>
           <div className="hero-glow" />
-          <div className="phone">
+          <div className="phone-par"><div className="phone">
             <iframe
               key={theme}
               src={`${DEMO}?tema=${theme}&preview=1`}
@@ -100,7 +150,7 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
               className={frameReady ? "" : "loading"}
               onLoad={() => setFrameReady(true)}
             />
-          </div>
+          </div></div>
           <div className="theme-pick" role="group" aria-label={t.hero.tryStyle}>
             <span className="theme-pick-label">{t.hero.tryStyle}</span>
             <div className="theme-pick-row">
@@ -117,10 +167,10 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
 
       <section id="como" className="lp-wrap section">
         <div className="section-head" data-reveal>
-          <h2>{t.how.title}</h2>
+          <h2><Words text={t.how.title} /></h2>
           <p>{t.how.sub}</p>
         </div>
-        <ol className="steps">
+        <ol className="steps" ref={stepsRef}>
           {t.how.steps.map((s, i) => (
             <li key={i} className="step" data-reveal style={{ "--d": i } as React.CSSProperties}>
               <span className="step-n">{i + 1}</span>
@@ -133,7 +183,7 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
 
       <section className="section section-tint">
         <div className="lp-wrap">
-          <div className="section-head" data-reveal><h2>{t.features.title}</h2></div>
+          <div className="section-head" data-reveal><h2><Words text={t.features.title} /></h2></div>
           <div className="features">
             {t.features.items.map((f, i) => (
               <div key={i} className="feature" data-reveal style={{ "--d": i } as React.CSSProperties}>
@@ -148,13 +198,13 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
 
       <section id="estilos" className="lp-wrap section">
         <div className="section-head" data-reveal>
-          <h2>{t.styles.title}</h2>
+          <h2><Words text={t.styles.title} /></h2>
           <p>{t.styles.sub}</p>
         </div>
         <div className="themes">
           {THEMES.map((th, i) => (
             <a key={th.id} href={`${DEMO}?tema=${th.id}&preview=1`} className="theme-card" data-reveal style={{ "--d": i } as React.CSSProperties}>
-              <span className="theme-swatch">{th.pal.map((c) => <i key={c} style={{ background: c }} />)}</span>
+              <span className="theme-swatch">{th.pal.map((c, j) => <i key={c} style={{ background: c, "--i": j } as CSSVars} />)}</span>
               <span className="theme-card-t"><b>{th.name}</b><small>{th.desc[lang]}</small></span>
               <span className="theme-open">{t.styles.open}<Arrow /></span>
             </a>
@@ -163,28 +213,28 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
       </section>
 
       <section id="planos" className="lp-wrap section">
-        <div className="section-head" data-reveal><h2>{t.plans.title}</h2></div>
+        <div className="section-head" data-reveal><h2><Words text={t.plans.title} /></h2></div>
         <div className="plans">
-          <div className="plan plan-main" data-reveal>
+          <div className="plan plan-main" data-reveal="left">
             <span className="plan-tag">{t.plans.available}</span>
             <h3>{t.plans.cardapio.name}</h3>
-            <ul>{t.plans.cardapio.items.map((x) => <li key={x}><Svg d='<path d="m5 12.5 4.5 4.5L19 7"/>' />{x}</li>)}</ul>
+            <ul>{t.plans.cardapio.items.map((x, j) => <li key={x} style={{ "--i": j } as CSSVars}><Svg d='<path d="m5 12.5 4.5 4.5L19 7"/>' />{x}</li>)}</ul>
             <a href={DEMO} className="btn btn-primary">{t.plans.cardapio.cta}<Arrow /></a>
           </div>
-          <div className="plan plan-dark" data-reveal style={{ "--d": 1 } as React.CSSProperties}>
+          <div className="plan plan-dark" data-reveal="right" style={{ "--d": 1 } as React.CSSProperties}>
             <span className="plan-tag">{t.plans.available}</span>
             <h3>{t.plans.garcom.name}</h3>
-            <ul>{t.plans.garcom.items.map((x) => <li key={x}><Svg d='<path d="m5 12.5 4.5 4.5L19 7"/>' />{x}</li>)}</ul>
+            <ul>{t.plans.garcom.items.map((x, j) => <li key={x} style={{ "--i": j } as CSSVars}><Svg d='<path d="m5 12.5 4.5 4.5L19 7"/>' />{x}</li>)}</ul>
             <a href={`${DEMO}/m/demo-mesa-1`} className="btn btn-light">{t.plans.garcom.cta}<Arrow /></a>
           </div>
         </div>
       </section>
 
       <section id="duvidas" className="lp-wrap section section-narrow">
-        <div className="section-head" data-reveal><h2>{t.faq.title}</h2></div>
-        <div className="faq" data-reveal>
+        <div className="section-head" data-reveal><h2><Words text={t.faq.title} /></h2></div>
+        <div className="faq">
           {t.faq.items.map((f, i) => (
-            <details key={i}>
+            <details key={i} data-reveal style={{ "--d": i } as CSSVars}>
               <summary>{f.q}<span className="faq-plus" aria-hidden /></summary>
               <p>{f.a}</p>
             </details>
@@ -193,8 +243,8 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
       </section>
 
       <section className="lp-wrap section">
-        <div className="final" data-reveal>
-          <h2>{t.final.title}</h2>
+        <div className="final" data-reveal="zoom">
+          <h2><Words text={t.final.title} /></h2>
           <p>{t.final.sub}</p>
           <a href={DEMO} className="btn btn-light btn-lg">{t.final.cta}<Arrow /></a>
         </div>
