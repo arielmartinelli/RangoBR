@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
 import { SESSION_SECRET } from "../env";
+import { REMEMBER_COOKIE, withRemember } from "../remember";
 import { emptyDays, initialsOf, swapPositions, type Repo } from "./repo";
 import { demoSeed } from "./seed";
 import type { DemoDB, SessionUser } from "./types";
@@ -82,12 +83,14 @@ export const demoRepo: Repo = {
     await save();
   },
 
-  async signIn(email, password) {
+  async signIn(email, password, remember = true) {
     const db = await load();
     const u = db.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.password === password);
     if (!u) return null;
     const v = Buffer.from(u.id).toString("base64url");
-    (await cookies()).set(COOKIE, `${v}.${sign(v)}`, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
+    const store = await cookies();
+    store.set(COOKIE, `${v}.${sign(v)}`, withRemember({ httpOnly: true, sameSite: "lax" as const, path: "/" }, remember));
+    store.set(REMEMBER_COOKIE, remember ? "1" : "0", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
     return { id: u.id, email: u.email, platformAdmin: u.platform_admin };
   },
   async signOut() {

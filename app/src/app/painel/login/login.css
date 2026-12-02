@@ -1,0 +1,13 @@
+/* login: la campana del logo y el escenario de la animación de entrada */
+.lg-bell, .lg-bell-big { display: block; width: 100%; height: 100%; overflow: visible; }
+/* todas las partes giran o se mueven en coordenadas del dibujo (120×120) */
+.lg-swing, .lg-lid, .lg-plate, .lg-waves path { transform-box: view-box; }
+.lg-swing { transform-origin: 60px 19px; }  /* cuelga de la perilla, como una campana */
+.lg-lid { transform-origin: 60px 90px; }
+.lg-plate { transform-origin: 60px 100px; }
+.lg-waves path { transform-origin: 60px 60px; opacity: 0; }
+
+.lg-stage { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; }
+.lg-veil { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 45%, #FFFFFF, #FBF6EE 70%); opacity: 0; }
+/* la campana grande ocupa más o menos la mitad de la pantalla */
+.lg-big-wrap { position: relative; width: min(58vmin, 420px); aspect-ratio: 1; transform-origin: center; }

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { REMEMBER_COOKIE, rememberFrom, withRemember } from "./lib/remember";
 
 /**
  * Con Supabase configurado, renueva la sesión (cookies) antes de entrar al painel o al superadmin.
@@ -11,13 +12,14 @@ export async function proxy(request: NextRequest) {
   if (!url || !key || process.env.RANGO_DEMO === "1") return NextResponse.next();
 
   let response = NextResponse.next({ request });
+  const remember = rememberFrom(request.cookies.get(REMEMBER_COOKIE)?.value);
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
         list.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        list.forEach(({ name, value, options }) => response.cookies.set(name, value, withRemember(options, remember)));
       },
     },
   });

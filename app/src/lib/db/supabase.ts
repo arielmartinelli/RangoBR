@@ -3,17 +3,19 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY, SUPABASE_URL } from "../env";
+import { REMEMBER_COOKIE, rememberFrom, withRemember } from "../remember";
 import { emptyDays, initialsOf, swapPositions, type Repo } from "./repo";
 import type { Category, Product, Restaurant, SessionUser } from "./types";
 
 /** cliente con la sesión de quien navega (las políticas RLS deciden qué puede ver y tocar) */
-async function sb() {
+async function sb(rememberOverride?: boolean) {
   const store = await cookies();
+  const remember = rememberOverride ?? rememberFrom(store.get(REMEMBER_COOKIE)?.value);
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
-        try { list.forEach(({ name, value, options }) => store.set(name, value, options)); } catch { /* en Server Components no se pueden escribir cookies: lo hace proxy.ts */ }
+        try { list.forEach(({ name, value, options }) => store.set(name, value, withRemember(options, remember))); } catch { /* en Server Components no se pueden escribir cookies: lo hace proxy.ts */ }
       },
     },
   });
@@ -48,8 +50,9 @@ export const supabaseRepo: Repo = {
     await db.rpc("track_event", { p_slug: slug, p_type: type });
   },
 
-  async signIn(email, password) {
-    const db = await sb();
+  async signIn(email, password, remember = true) {
+    (await cookies()).set(REMEMBER_COOKIE, remember ? "1" : "0", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    const db = await sb(remember);
     const { data, error } = await db.auth.signInWithPassword({ email, password });
     if (error || !data.user) return null;
     return this.currentUser();

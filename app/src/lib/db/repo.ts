@@ -12,7 +12,8 @@ export interface Repo {
   trackEvent(slug: string, type: EventType): Promise<void>;
 
   // sesión
-  signIn(email: string, password: string): Promise<SessionUser | null>;
+  /** remember: "Manter conectado" (30 días) o solo hasta cerrar el navegador */
+  signIn(email: string, password: string, remember?: boolean): Promise<SessionUser | null>;
   signOut(): Promise<void>;
   currentUser(): Promise<SessionUser | null>;
   restaurantsForUser(user: SessionUser): Promise<Restaurant[]>;
