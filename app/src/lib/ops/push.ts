@@ -8,12 +8,25 @@ import type { PushSub } from "./types";
  * Necesitan VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY en el servidor; sin ellas, no se manda nada
  * (el resto del sistema sigue andando: las pantallas se actualizan solas).
  */
-const PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? process.env.VAPID_PUBLIC_KEY ?? "";
-const PRIVATE = process.env.VAPID_PRIVATE_KEY ?? "";
-const SUBJECT = process.env.VAPID_SUBJECT ?? "mailto:contato@rango.app";
-export const PUSH_PUBLIC_KEY = PUBLIC;
-export const PUSH_ENABLED = Boolean(PUBLIC && PRIVATE);
-if (PUSH_ENABLED) webpush.setVapidDetails(SUBJECT, PUBLIC, PRIVATE);
+// al pegar las claves en Vercel a veces se cuelan espacios o saltos de línea: se limpian
+const clean = (v: string | undefined) => (v ?? "").replace(/\s+/g, "").replace(/^["']|["']$/g, "");
+const PUBLIC = clean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? process.env.VAPID_PUBLIC_KEY);
+const PRIVATE = clean(process.env.VAPID_PRIVATE_KEY);
+const SUBJECT = clean(process.env.VAPID_SUBJECT) || "mailto:contato@rango.app";
+
+/** una clave mal cargada solo apaga los avisos: nunca rompe el build ni los pedidos */
+function setup() {
+  if (!PUBLIC || !PRIVATE) return false;
+  try {
+    webpush.setVapidDetails(SUBJECT, PUBLIC, PRIVATE);
+    return true;
+  } catch (e) {
+    console.error("[rango push] claves VAPID inválidas, avisos desactivados:", (e as Error).message);
+    return false;
+  }
+}
+export const PUSH_ENABLED = setup();
+export const PUSH_PUBLIC_KEY = PUSH_ENABLED ? PUBLIC : "";
 
 export type PushPayload = { title: string; body: string; url?: string; tag?: string };
 
