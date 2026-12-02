@@ -13,3 +13,10 @@
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* botón "volver a Rango" del restaurante de demostración: solo en la portada del local */
+.demo-back { position: fixed; z-index: 60; top: calc(12px + env(safe-area-inset-top)); left: 12px; display: none; align-items: center; gap: 6px; padding: 8px 12px 8px 9px; border-radius: 99px; background: rgba(28, 23, 20, .82); color: #fff; font: 600 13px/1 var(--font-body), system-ui, sans-serif; text-decoration: none; backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0, 0, 0, .22); animation: rise .5s .6s both; }
+.demo-back svg { width: 16px; height: 16px; }
+.demo-back small { padding: 3px 6px; border-radius: 99px; background: #E8572A; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.demo-back:hover { background: #1C1714; }
+#app[data-screen="home"] ~ .demo-back { display: inline-flex; }

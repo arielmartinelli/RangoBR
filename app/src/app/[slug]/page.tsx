@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
+import { DemoBack } from "@/components/demo-back";
 import { ThemeMount, type PublicMenu } from "@/components/theme-mount";
+import { DEMO_RESTAURANT_ID } from "@/lib/db/seed";
 import { db, THEMES, type ThemeId } from "@/lib/db";
 import { baseCss, THEME_META, themeCss } from "@/lib/themes";
 
@@ -34,6 +37,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
   if (!r) notFound();
   // vista previa desde el painel (Aparência): otro tema y sin contar métricas
   const isPreview = preview === "1";
+  // restaurante de demostración: botón para volver a la landing (en el idioma que eligió)
+  const isDemo = r.id === DEMO_RESTAURANT_ID;
+  const lang = (await cookies()).get("rango_lang")?.value === "es" ? "es" : "pt";
   const theme: ThemeId = isPreview && THEMES.includes(tema as ThemeId) ? (tema as ThemeId) : r.theme;
   const menu = await db.getPublicMenu(r.id);
   const data: PublicMenu = {
@@ -53,6 +59,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       <link rel="stylesheet" href={baseCss()} precedence="base" />
       <link rel="stylesheet" href={themeCss(theme)} precedence="theme" />
       <ThemeMount theme={theme} data={data} table={table} preview={isPreview} />
+      {isDemo && <DemoBack lang={lang} />}
     </>
   );
 }
