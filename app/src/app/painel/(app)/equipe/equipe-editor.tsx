@@ -18,9 +18,9 @@ type Setup = {
 
 const ROLE: Record<Role, string> = { owner: "Dono", manager: "Gerente", waiter: "Garçom", kitchen: "Cozinha / bar", cashier: "Recepção / caixa" };
 const ROLE_HELP: Record<Exclude<Role, "owner">, string> = {
-  waiter: "App do garçom: chamados, pratos prontos, lançar pedidos e fechar mesas. Entra com usuário e PIN.",
-  kitchen: "Só a tela da cozinha/bar. Entra com usuário e PIN.",
-  cashier: "Salão, contas e pagamentos, e acompanha a tela da cozinha. Entra com usuário e PIN.",
+  waiter: "App do garçom: chamados, pratos prontos, lançar pedidos e fechar mesas. Entra com usuário e senha.",
+  kitchen: "Só a tela da cozinha/bar. Entra com usuário e senha.",
+  cashier: "Salão, contas e pagamentos, e acompanha a tela da cozinha. Entra com usuário e senha.",
   manager: "Tudo do painel, com métricas e equipe, menos mudar o dono. Entra com e-mail e senha.",
 };
 
@@ -31,8 +31,6 @@ function suggestPassword() {
   return `${w[r(w.length)]}-${w[r(w.length)]}-${10 + r(90)}`;
 }
 
-/** PIN de 6 números para quem entra sem e-mail */
-const suggestPin = () => String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
 
 type Created = { name: string; login: string; secret: string; pin: boolean };
 
@@ -42,13 +40,13 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [assign, setAssign] = useState(mode);
-  const [form, setForm] = useState({ name: "", username: "", userEdited: false, pin: suggestPin(), email: "", password: suggestPassword(), role: "waiter" as Role, sectors: [] as string[] });
+  const [form, setForm] = useState({ name: "", username: "", userEdited: false, pin: "", email: "", password: suggestPassword(), role: "waiter" as Role, sectors: [] as string[] });
   const [created, setCreated] = useState<Created | null>(null);
   const teamLink = `${base}/painel/login?r=${slug}`;
   const usesPin = form.role !== "manager";
   const copy = async (text: string, ok: string) => { try { await navigator.clipboard.writeText(text); toast.show(t(ok)); } catch { prompt(t("Copie:"), text); } };
   const shareText = (c: Created) => c.pin
-    ? `${t("Oi {n}! Seu acesso ao Rango:", { n: c.name })}\n${teamLink}\n${t("Usuário")}: ${c.login}\nPIN: ${c.secret}`
+    ? `${t("Oi {n}! Seu acesso ao Rango:", { n: c.name })}\n${teamLink}\n${t("Usuário")}: ${c.login}\n${t("Senha")}: ${c.secret}`
     : `${t("Oi {n}! Seu acesso ao painel do Rango:", { n: c.name })}\n${base}/painel/login\n${t("E-mail")}: ${c.login}\n${t("Senha")}: ${c.secret}`;
   const [stationName, setStationName] = useState("");
 
@@ -94,10 +92,10 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
                 {editable && (
                   <div className="pn-actions" style={{ alignSelf: "center" }}>
                     {m.role === "waiter" && <button className="pn-icon-btn" title={m.on_shift ? t("Tirar do turno") : t("Colocar em turno")} disabled={busy} onClick={() => run("on_shift", { user_id: m.user_id, on: !m.on_shift }, m.on_shift ? t("Saiu do turno") : t("Entrou no turno"))}><Icon name="clock" /></button>}
-                    <button className="pn-icon-btn" title={staffUsername(m.email) ? t("Novo PIN") : t("Nova senha")} disabled={busy} onClick={() => {
+                    <button className="pn-icon-btn" title={t("Nova senha")} disabled={busy} onClick={() => {
                       const pin = Boolean(staffUsername(m.email));
-                      const p = prompt(pin ? t("Novo PIN para {n} (6 números):", { n: m.name }) : t("Nova senha para {n} (mínimo 8 caracteres):", { n: m.name || m.email }), pin ? suggestPin() : suggestPassword());
-                      if (p) run("staff_update", { user_id: m.user_id, password: p.trim() }, pin ? t("PIN trocado. Passe o novo PIN para a pessoa.") : t("Senha trocada. Passe a nova senha para a pessoa."));
+                      const p = prompt(pin ? t("Nova senha para {n} (mínimo 6 caracteres):", { n: m.name }) : t("Nova senha para {n} (mínimo 8 caracteres):", { n: m.name || m.email }), pin ? "" : suggestPassword());
+                      if (p) run("staff_update", { user_id: m.user_id, password: p.trim() }, t("Senha trocada. Passe a nova senha para a pessoa."));
                     }}><Icon name="key" /></button>
                     <button className="pn-icon-btn danger" title={t("Remover")} disabled={busy} onClick={() => { if (confirm(t("Remover {n} da equipe? A conta dela é apagada.", { n: m.name || m.email }))) run("staff_remove", { user_id: m.user_id }, "Pessoa removida"); }}><Icon name="trash" /></button>
                   </div>
@@ -114,7 +112,7 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
               <span>
                 <b>{t("Acesso criado! Passe estes dados para {n}:", { n: created.name })}</b>
                 <small>{t("Entrar em")} <b>{created.pin ? teamLink.replace(/^https?:\/\//, "") : `${base.replace(/^https?:\/\//, "")}/painel/login`}</b></small>
-                <small>{created.pin ? t("Usuário") : t("E-mail")}: <b>{created.login}</b> · {created.pin ? t("PIN") : t("Senha")}: <b>{created.secret}</b></small>
+                <small>{created.pin ? t("Usuário") : t("E-mail")}: <b>{created.login}</b> · {t("Senha")}: <b>{created.secret}</b></small>
               </span>
               <span className="rg-quick">
                 <a className="rg-btn sm" href={`https://wa.me/?text=${encodeURIComponent(shareText(created))}`} target="_blank" rel="noopener">{t("WhatsApp")}</a>
@@ -132,14 +130,14 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
                 setCreated(usesPin
                   ? { name: form.name.trim(), login: normUsername(form.username), secret: form.pin, pin: true }
                   : { name: form.name.trim(), login: form.email.trim().toLowerCase(), secret: form.password, pin: false });
-                setForm({ name: "", username: "", userEdited: false, pin: suggestPin(), email: "", password: suggestPassword(), role: form.role, sectors: [] });
+                setForm({ name: "", username: "", userEdited: false, pin: "", email: "", password: suggestPassword(), role: form.role, sectors: [] });
               }
             }}>
               <div className="pn-form-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
                 <label><span>{t("Nome")}</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, username: form.userEdited ? form.username : normUsername(e.target.value.split(" ")[0] ?? "") })} maxLength={40} required placeholder={t("Ex.: Carla")} /></label>
                 {usesPin ? <>
                   <label><span>{t("Usuário")}</span><input value={form.username} onChange={(e) => setForm({ ...form, username: normUsername(e.target.value), userEdited: true })} required minLength={2} maxLength={24} placeholder="carla" autoComplete="off" autoCapitalize="none" /></label>
-                  <label><span>{t("PIN (6 números)")}</span><input value={form.pin} onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "").slice(0, 6) })} required pattern="\d{6}" inputMode="numeric" autoComplete="off" /></label>
+                  <label><span>{t("Senha")}</span><input value={form.pin} onChange={(e) => setForm({ ...form, pin: e.target.value })} required minLength={6} maxLength={40} placeholder={t("Mínimo 6 caracteres")} autoComplete="new-password" autoCapitalize="none" spellCheck={false} /></label>
                 </> : <>
                   <label><span>{t("E-mail")}</span><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required placeholder="gerente@email.com" autoComplete="off" /></label>
                   <label><span>{t("Senha")}</span><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required autoComplete="new-password" /></label>
@@ -210,7 +208,7 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
             <li><span className="pn-check"><Icon name="bell" /></span><span><b>{t("App do garçom")}</b> · {base.replace(/^https?:\/\//, "")}/garcom<br /><small className="rg-muted">{t("No celular. Dá para instalar na tela de início e receber avisos.")}</small></span></li>
             <li><span className="pn-check"><Icon name="flame" /></span><span><b>{t("Cozinha / bar")}</b> · {base.replace(/^https?:\/\//, "")}/cozinha<br /><small className="rg-muted">{t("Num tablet ou TV na cozinha. Escolha a tela (Cozinha, Bar) no topo.")}</small></span></li>
           </div>
-          <p className="pn-help" style={{ marginTop: 10 }}>{t("Link de entrada da equipe (usuário + PIN). Cada um cai direto na sua tela:")}</p>
+          <p className="pn-help" style={{ marginTop: 10 }}>{t("Link de entrada da equipe (usuário + senha). Cada um cai direto na sua tela:")}</p>
           <div className="pn-inline-form" style={{ marginTop: 8 }}>
             <input readOnly value={teamLink} onFocus={(e) => e.currentTarget.select()} aria-label={t("Link de entrada da equipe")} />
             <button type="button" className="pn-btn" onClick={() => copy(teamLink, "Link copiado")}>{t("Copiar")}</button>

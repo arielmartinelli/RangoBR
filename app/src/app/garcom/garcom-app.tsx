@@ -1,6 +1,7 @@
 "use client";
 
 import { LangPicker, useT } from "@/components/lang";
+import { EnterReveal } from "@/components/enter-reveal";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Tour, type TourStep } from "@/components/tour";
 import "@/components/tabbar.css";
@@ -229,6 +230,7 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
           </div>
         </div>
       )}
+      <EnterReveal />
       <Tour steps={STEPS} scope="garcom" user={me.id} open={tour} onClose={closeTour} />
 
       {open && <TableSheet tableId={open} role={me.role} rt={rt} toast={toast.show} onClose={() => { setOpen(null); reload(); }} />}

@@ -28,3 +28,7 @@
   .has-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
   .hide-on-phone { display: none !important; }
 }
+/* en tablet los íconos no se desparraman: la barra mantiene el ancho de un celular grande, centrada */
+@media (min-width: 600px) and (max-width: 959px) {
+  .tabbar { padding-inline: max(6px, calc((100% - 560px) / 2)); }
+}

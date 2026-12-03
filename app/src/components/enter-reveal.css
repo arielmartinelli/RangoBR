@@ -1,0 +1,15 @@
+/* la campana del logo (login y entrada a cada pantalla) */
+.lg-bell, .lg-bell-big { display: block; width: 100%; height: 100%; overflow: visible; }
+/* todas las partes giran o se mueven en coordenadas del dibujo (120×120) */
+.lg-swing, .lg-lid, .lg-plate, .lg-waves path { transform-box: view-box; }
+.lg-swing { transform-origin: 60px 19px; }  /* cuelga de la perilla, como una campana */
+.lg-lid { transform-origin: 60px 90px; }
+.lg-plate { transform-origin: 60px 100px; }
+.lg-waves path { transform-origin: 60px 60px; opacity: 0; }
+/* la campana grande ocupa más o menos la mitad de la pantalla */
+.lg-big-wrap { position: relative; width: min(58vmin, 420px); aspect-ratio: 1; transform-origin: center; }
+
+/* entrada: fondo crema con un agujero que crece desde la campana */
+.er-stage { position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; }
+.er-hole { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 160vmax #FBF6EE; }
+.er-center { position: absolute; inset: 0; display: grid; place-items: center; }

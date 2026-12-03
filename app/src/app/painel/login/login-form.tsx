@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { login, type LoginState } from "./actions";
+import { Bell, ENTER_FLAG, GREEN, ORANGE, RED } from "@/components/enter-reveal";
 import "./login.css";
 
-const ORANGE = "#E8572A", GREEN = "#2F9E5B", RED = "#D0433A", INK = "#1C1714", CREAM = "#FBF6EE";
 const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -34,28 +34,6 @@ function tone(freqs: number[], dur: number, vol: number, type: OscillatorType = 
 const ding = () => tone([1568, 3136, 4704], 1.6, 0.22);
 const tunk = () => tone([150, 95], 0.22, 0.25, "triangle");
 
-/** la campana del logo, con sus partes separadas para animarlas */
-function Bell({ big = false }: { big?: boolean }) {
-  return (
-    <svg viewBox="0 0 120 120" className={big ? "lg-bell-big" : "lg-bell"} aria-hidden overflow="visible">
-      {big && (
-        <g className="lg-waves" fill="none" stroke={ORANGE} strokeWidth="5" strokeLinecap="round">
-          <path className="lg-w1" d="M24 36 Q10 58 24 80" /><path className="lg-w2" d="M10 26 Q-10 58 10 90" />
-          <path className="lg-w1" d="M96 36 Q110 58 96 80" /><path className="lg-w2" d="M110 26 Q130 58 110 90" />
-        </g>
-      )}
-      <g className="lg-swing">
-        <g className="lg-lid">
-          <circle className="lg-fill" cx="60" cy="27" r="8" fill={ORANGE} />
-          <path className="lg-fill" d="M12 90a48 48 0 0 1 96 0z" fill={ORANGE} />
-          <path d="M26.2 77.7A36 36 0 0 1 44.8 57.4" stroke={CREAM} strokeWidth="7" fill="none" strokeLinecap="round" />
-        </g>
-        <rect className="lg-plate" x="4" y="94" width="112" height="12" rx="6" fill={INK} />
-      </g>
-    </svg>
-  );
-}
-
 const Eye = ({ open }: { open: boolean }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-5">
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
@@ -64,14 +42,15 @@ const Eye = ({ open }: { open: boolean }) => (
 );
 
 /**
- * Login del equipo. Al acertar, la campana del logo crece hasta ocupar media pantalla, suena,
- * se pone verde y la tapa se levanta dejando ver el painel. Al fallar, la campana dice que no
+ * Login del equipo. Al acertar, la campana del logo crece hasta ocupar media pantalla, suena y
+ * se pone verde; mientras carga la pantalla nueva respira, y allá EnterReveal levanta la tapa y
+ * abre un círculo que deja ver el painel. Al fallar, la campana dice que no
  * (se sacude), titila en rojo y el campo de la contraseña tiembla.
  */
 export function LoginForm({ children, footer, team }: { children?: ReactNode; footer?: ReactNode; team?: { slug: string; name: string } | null }) {
   const t = useT();
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
-  // equipo (garçom, cozinha, recepção): usuario + PIN. Dueño y gerente: e-mail + contraseña
+  // equipo (garçom, cozinha, recepção): usuario + senha. Dueño y gerente: e-mail + contraseña
   const [mode, setMode] = useState<"email" | "team">(team ? "team" : "email");
   const [entering, setEntering] = useState(false);
   const [show, setShow] = useState(false);
@@ -101,7 +80,7 @@ export function LoginForm({ children, footer, team }: { children?: ReactNode; fo
     );
   }
 
-  /** contraseña bien: la campana crece, suena, se pone verde y se levanta la tapa */
+  /** contraseña bien: la campana vuela al centro, crece, suena y se pone verde */
   async function succeed(to: string) {
     router.prefetch(to);
     // guardar la contraseña: el navegador lo ofrece solo (campos username / current-password del formulario)
@@ -117,40 +96,40 @@ export function LoginForm({ children, footer, team }: { children?: ReactNode; fo
     const s = from.width / end.width;
     mark.current.style.visibility = "hidden";
 
-    // 1) "rango" se va, la tarjeta baja y la campana crece hasta el centro
-    word.current?.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-10px)" }], { duration: 260, fill: "forwards" });
-    card.current?.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(24px) scale(.96)" }], { duration: 420, easing: "ease-in", fill: "forwards" });
-    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: "forwards" });
-    await wrap.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: "none" }], { duration: 700, easing: "cubic-bezier(.2,.9,.25,1.12)", fill: "forwards" }).finished;
+    // 1) "rango" y la tarjeta se van; la campana vuela al centro en arco y crece
+    word.current?.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-10px)" }], { duration: 220, fill: "forwards" });
+    card.current?.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateY(18px) scale(.97)", filter: "blur(4px)" }], { duration: 360, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: "forwards" });
+    await wrap.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+      { transform: `translate(${dx * 0.35}px, ${dy * 0.55 - 30}px) scale(${0.55 + s * 0.45}) rotate(-6deg)`, offset: 0.55 },
+      { transform: "none" },
+    ], { duration: 640, easing: "cubic-bezier(.3,.7,.25,1.08)", fill: "forwards" }).finished;
 
     // 2) suena: se balancea, salen ondas y se pone verde
     ding();
     const ring = wrap.querySelector<SVGGElement>(".lg-swing")!.animate(
       [{ transform: "rotate(0)" }, { transform: "rotate(-14deg)" }, { transform: "rotate(11deg)" }, { transform: "rotate(-7deg)" }, { transform: "rotate(4deg)" }, { transform: "rotate(0)" }],
-      { duration: 950, easing: "ease-out" },
+      { duration: 820, easing: "ease-out" },
     );
     wrap.querySelectorAll<SVGPathElement>(".lg-w1, .lg-w2").forEach((w) =>
       w.animate([{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "scale(1)", offset: 0.35 }, { opacity: 0, transform: "scale(1.18)" }],
-        { duration: 900, delay: w.classList.contains("lg-w2") ? 160 : 0, easing: "ease-out", fill: "both" }));
-    await sleep(320);
-    wrap.querySelectorAll<SVGElement>(".lg-fill").forEach((el) => el.animate([{ fill: ORANGE }, { fill: GREEN }], { duration: 380, fill: "forwards" }));
-    wrap.querySelector(".lg-waves")!.animate([{ stroke: ORANGE }, { stroke: GREEN }], { duration: 380, fill: "forwards" });
+        { duration: 820, delay: w.classList.contains("lg-w2") ? 140 : 0, easing: "ease-out", fill: "both" }));
+    await sleep(240);
+    wrap.querySelectorAll<SVGElement>(".lg-fill").forEach((el) => el.animate([{ fill: ORANGE }, { fill: GREEN }], { duration: 320, fill: "forwards" }));
+    wrap.querySelector(".lg-waves")!.animate([{ stroke: ORANGE }, { stroke: GREEN }], { duration: 320, fill: "forwards" });
     await ring.finished;
 
-    // 3) se levanta la tapa (como al servir el plato) y entra el painel
-    wrap.querySelector(".lg-plate")!.animate([{ transform: "scaleX(1)", opacity: 1 }, { transform: "scaleX(1.6)", opacity: 0 }], { duration: 650, delay: 180, easing: "ease-in", fill: "forwards" });
-    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 500, fill: "forwards" });
-    await wrap.querySelector<SVGGElement>(".lg-lid")!.animate(
-      [{ transform: "none" }, { transform: "translateY(-14px) rotate(-6deg)", offset: 0.3 }, { transform: "translateY(-460px) rotate(-22deg)" }],
-      { duration: 820, easing: "cubic-bezier(.5,0,.75,.2)", fill: "forwards" },
-    ).finished;
+    // 3) mientras carga la pantalla nueva, la campana respira; allá se levanta la tapa (EnterReveal)
+    wrap.querySelector(".lg-swing")!.animate([{ transform: "scale(1)" }, { transform: "scale(1.035)" }, { transform: "scale(1)" }], { duration: 1100, iterations: Infinity, easing: "ease-in-out" });
+    try { sessionStorage.setItem(ENTER_FLAG, "1"); } catch { /* sin storage */ }
     go(to);
   }
 
   /** entra al painel; si la navegación interna no arranca, recarga la página en ese destino */
   function go(to: string) {
     router.replace(to);
-    setTimeout(() => { if (location.pathname.startsWith("/painel/login")) location.assign(to); }, 1500);
+    setTimeout(() => { if (location.pathname.startsWith("/painel/login")) location.assign(to); }, 4000);
   }
 
   useEffect(() => {
@@ -170,7 +149,7 @@ export function LoginForm({ children, footer, team }: { children?: ReactNode; fo
       <div ref={card} className="rounded-3xl bg-white p-7 shadow-[0_30px_80px_-30px_rgba(28,23,20,.35)] ring-1 ring-black/5">
         {children}
         <div className="mt-5 grid grid-cols-2 rounded-xl bg-cream p-1 text-sm font-semibold" role="tablist" aria-label={t("Como você entra")}>
-          {([["email", "Dono / gerente"], ["team", "Equipe (PIN)"]] as const).map(([m, label]) => (
+          {([["email", "Dono / gerente"], ["team", "Equipe"]] as const).map(([m, label]) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
               className={`rounded-lg px-3 py-2 transition ${mode === m ? "bg-white text-ink shadow-sm" : "text-ink/55 hover:text-ink"}`}>{t(label)}</button>
           ))}
@@ -183,12 +162,7 @@ export function LoginForm({ children, footer, team }: { children?: ReactNode; fo
               <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={state.email} className={field} />
             </label>
           ) : (<>
-            {team ? <input type="hidden" name="slug" value={team.slug} /> : (
-              <label className="grid gap-1.5 text-sm font-semibold text-ink/70" htmlFor="slug">
-                {t("Código do restaurante")}
-                <input id="slug" name="slug" autoCapitalize="none" spellCheck={false} required placeholder={`${t("ex.:")} boteco-da-vila`} className={field} />
-              </label>
-            )}
+            {team && <input type="hidden" name="slug" value={team.slug} />}
             <label className="grid gap-1.5 text-sm font-semibold text-ink/70" htmlFor="username">
               {t("Usuário")}
               <input id="username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={state.email} className={field} />
@@ -196,12 +170,11 @@ export function LoginForm({ children, footer, team }: { children?: ReactNode; fo
           </>)}
           <label className="grid gap-1.5 text-sm font-semibold text-ink/70" htmlFor="password">
             <span className="flex items-center justify-between">
-              {mode === "email" ? t("Senha") : t("PIN")}
+              {t("Senha")}
               {mode === "email" && <Link href="/painel/recuperar" className="text-xs font-semibold text-brand-dark underline underline-offset-2">{t("Esqueci minha senha")}</Link>}
             </span>
             <span className="relative block">
               <input ref={pass} id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required
-                {...(mode === "team" ? { inputMode: "numeric" as const, pattern: "\\d{6}", maxLength: 6, title: t("6 números") } : {})}
                 className={`${field} pr-12 ${state.error ? "border-red-400" : ""}`} />
               <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? t("Ocultar senha") : t("Mostrar senha")} aria-pressed={show}
                 className="absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-lg text-ink/50 transition hover:bg-black/5 hover:text-ink">
@@ -209,7 +182,7 @@ export function LoginForm({ children, footer, team }: { children?: ReactNode; fo
               </button>
             </span>
           </label>
-          {mode === "team" && <p className="-mt-2 text-xs text-ink/55">{t("Esqueceu o PIN? Peça um novo para o dono ou gerente.")}</p>}
+          {mode === "team" && <p className="-mt-2 text-xs text-ink/55">{t("Esqueceu a senha? Peça uma nova para o dono ou gerente.")}</p>}
           <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink/75">
             <input type="checkbox" name="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-brand" />
             {t("Manter conectado neste aparelho")}

@@ -1,6 +1,7 @@
 "use client";
 
 import { LangPicker, useT } from "@/components/lang";
+import { EnterReveal } from "@/components/enter-reveal";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Tour, type TourStep } from "@/components/tour";
 import "@/components/tabbar.css";
@@ -161,6 +162,7 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
           </div>
         </div>
       )}
+      <EnterReveal />
       <Tour steps={STEPS} scope="cozinha" user={user} open={tour} onClose={closeTour} />
       {toast.node}
     </main>

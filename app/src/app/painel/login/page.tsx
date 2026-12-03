@@ -30,12 +30,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <p className="mt-5 rounded-2xl bg-sand p-4 text-center text-sm text-ink/70">
               {t("Modo demo:")} <b>dono@botecodavila.com.br</b> {t("· senha")} <b>rango</b>
               <br />{t("Superadmin:")} <b>admin@rango.app</b> {t("· senha")} <b>rango</b>
-              <br />{t("Equipe (código")} <b>boteco-da-vila</b>): <b>carla</b> {t("· PIN")} <b>123456</b>
+              <br />{t("Equipe:")} <b>carla</b> {t("· senha")} <b>123456</b>
             </p>
           )}
         >
           <h1 className="font-display text-2xl font-extrabold tracking-tight">{teamOf ? teamOf.name : t("Painel do restaurante")}</h1>
-          <p className="mt-1 text-sm text-ink/60">{teamOf ? t("Entre com seu usuário e PIN.") : t("Entre com seu e-mail e senha, ou com usuário e PIN se você é da equipe.")}</p>
+          <p className="mt-1 text-sm text-ink/60">{teamOf ? t("Entre com seu usuário e senha.") : t("Entre com seu e-mail e senha, ou com seu usuário se você é da equipe.")}</p>
           {ok === "senha" && <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-900">{t("Senha criada! Entre com ela.")}</p>}
           {erro === "sem-acesso" && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t("Sua função não tem acesso a essa parte do painel.")}</p>}
           {erro === "sem-restaurante" && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t("Sua conta ainda não está ligada a nenhum restaurante. Fale com a gente.")}</p>}

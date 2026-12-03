@@ -1,6 +1,7 @@
 "use client";
 
 import { LangPicker, useT } from "@/components/lang";
+import { EnterReveal } from "@/components/enter-reveal";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
@@ -31,7 +32,7 @@ const STEPS: TourStep[] = [
   { target: '[data-tour="/painel/salao"]', title: "Salão", body: "As mesas em tempo real: pedidos, chamados do garçom, conta e pagamentos." },
   { target: '[data-tour="/painel/cardapio"]', title: "Cardápio", body: "Categorias, pratos, fotos e preços. Acabou um prato? Marque como esgotado com um toque." },
   { target: '[data-tour="/painel/mesas"]', title: "Mesas e QR", body: "Crie as mesas e imprima um QR para cada uma. O cliente pede e chama o garçom direto da mesa." },
-  { target: '[data-tour="/painel/equipe"]', title: "Equipe e cozinha", body: "Cadastre garçons, cozinha e recepção. Cada um entra com usuário e PIN e vê só a sua tela." },
+  { target: '[data-tour="/painel/equipe"]', title: "Equipe e cozinha", body: "Cadastre garçons, cozinha e recepção. Cada um entra com usuário e senha e vê só a sua tela." },
   { target: '[data-tour="/painel/links"]', title: "Links e Wi-Fi", body: "Instagram, senha do Wi-Fi e o link de avaliação do Google que o cliente vê." },
   { target: '[data-tour="/painel/aparencia"]', title: "Aparência", body: "Escolha o estilo da sua página. A mudança aparece na hora." },
   { target: '[data-tour="/painel/qr"]', title: "QR do local", body: "Baixe o QR e as plaquinhas prontas para imprimir." },
@@ -136,6 +137,7 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, u
         </div>
       </aside>
       <div className="pn-scrim" onClick={() => setDrawer(false)} />
+      <EnterReveal />
       <Tour steps={STEPS} scope="painel" user={userId} open={tour}
         prepare={tourPrepare} onClose={tourClose} />
 

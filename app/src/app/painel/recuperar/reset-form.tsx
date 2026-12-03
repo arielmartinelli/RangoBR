@@ -33,7 +33,7 @@ export function ResetForm() {
       <p role="alert" className="min-h-5 text-sm font-semibold text-red-700">{state.error && t(state.error)}</p>
       <button disabled={pending} className="rounded-xl bg-brand px-4 py-3.5 font-semibold text-white transition hover:bg-brand-dark disabled:opacity-70">{pending ? t("Enviando…") : t("Mandar link")}</button>
       <Link href="/painel/login" className="text-center text-sm font-semibold text-ink/60 underline underline-offset-2">{t("Voltar para entrar")}</Link>
-      <p className="text-center text-xs text-ink/50">{t("É da equipe e entra com PIN? Peça um PIN novo ao dono ou gerente.")}</p>
+      <p className="text-center text-xs text-ink/50">{t("É da equipe e entra com usuário? Peça uma senha nova ao dono ou gerente.")}</p>
     </form>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { LangPicker, useT } from "@/components/lang";
+import { EnterReveal } from "@/components/enter-reveal";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -65,6 +66,7 @@ export function AdminShell({ email, userId, children }: { email: string; userId:
         </div>
       </aside>
       <div className="pn-scrim" onClick={() => setDrawer(false)} />
+      <EnterReveal />
       <Tour steps={STEPS} scope="admin" user={userId} open={tour} prepare={tourPrepare} onClose={tourClose} />
 
       <nav className="tabbar" aria-label={t("Seções")}>

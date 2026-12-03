@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { isOpen } from "../billing";
 import { db } from "../db";
 import type { Category, Product, Restaurant } from "../db/types";
-import { normUsername, PIN_RE, staffEmail, staffUsername, USERNAME_RE } from "../staff-id";
+import { normUsername, STAFF_PASSWORD_MIN, staffEmail, staffUsername, USERNAME_RE } from "../staff-id";
 import { OpsError } from "./errors";
 import { notify } from "./push";
 import { createStaffUser, deleteStaffUserIfOrphan, setStaffPassword, store } from "./store";
@@ -591,7 +591,7 @@ export async function setCategoryStation(ctx: StaffCtx, categoryId: string, stat
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
- * Gerente: e-mail y contraseña. Garçom, cozinha y recepção: usuario + PIN de 6 números
+ * Gerente: e-mail y contraseña. Garçom, cozinha y recepção: usuario + senha que pone el dueño o el encargado
  * (ver lib/staff-id.ts), así no hace falta que tengan e-mail.
  */
 export async function addStaff(ctx: StaffCtx, input: { name: string; email?: string; password?: string; username?: string; pin?: string; role: Role; sectors: string[] }) {
@@ -610,11 +610,14 @@ export async function addStaff(ctx: StaffCtx, input: { name: string; email?: str
     const username = normUsername(input.username ?? "");
     if (!USERNAME_RE.test(username)) fail("O usuário precisa de 2 a 24 letras ou números (sem espaços).");
     secret = input.pin ?? "";
-    if (!PIN_RE.test(secret)) fail("O PIN precisa ter 6 números.");
-    email = staffEmail(username, ctx.restaurant.slug);
-    if ((await listMembers(rid)).some((m) => m.email === email)) fail(`Já existe alguém com o usuário "${username}". Escolha outro.`);
+    if (secret.length < STAFF_PASSWORD_MIN) fail("A senha precisa de pelo menos 6 caracteres.");
+    email = staffEmail(username);
   }
-  const userId = await createStaffUser(email, secret);
+  const userId = await createStaffUser(email, secret).catch((e) => {
+    // el usuario es único en todo Rango
+    if (input.role !== "manager" && e instanceof OpsError) fail("Esse usuário já está em uso. Escolha outro.");
+    throw e;
+  });
   await store.insert("members", { restaurant_id: rid, user_id: userId, role: input.role, name, email, on_shift: false });
   await setStaffSectors(ctx, userId, input.sectors);
 }
@@ -632,7 +635,7 @@ export async function updateStaff(ctx: StaffCtx, userId: string, patch: { name?:
   }
   if (Object.keys(p).length) await store.update("members", { restaurant_id: rid, user_id: userId }, p);
   if (patch.password) {
-    if (staffUsername(m!.email)) { if (!PIN_RE.test(patch.password)) fail("O PIN precisa ter 6 números."); }
+    if (staffUsername(m!.email)) { if (patch.password.length < STAFF_PASSWORD_MIN) fail("A senha precisa de pelo menos 6 caracteres."); }
     else if (patch.password.length < 8) fail("A senha precisa de pelo menos 8 caracteres.");
     await setStaffPassword(userId, patch.password);
   }

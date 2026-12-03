@@ -164,3 +164,20 @@
 }
 @keyframes pn-tip { from { opacity: 0; transform: translate(-4px, -50%); } }
 @media (max-width: 959px) { .pn-burger { display: none !important; } .pn-top { padding-top: calc(14px + env(safe-area-inset-top)); } }
+
+/* ===== proporcional al achicar la ventana: la barra lateral y el contenido crecen y se achican juntos ===== */
+.pn-main { container: pn-main / inline-size; }
+.pn-main .pn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pn-main .pn-split { grid-template-columns: minmax(0, 1fr); }
+@container pn-main (min-width: 620px) { .pn-main .pn-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container pn-main (min-width: 780px) { .pn-main .pn-split { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+/* la barra de scroll de la barra lateral solo aparece al pasar el mouse */
+.pn-side { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.pn-side:hover { scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent; }
+@media (min-width: 960px) {
+  .pn:not(.collapsed) { grid-template-columns: clamp(240px, 21vw, 280px) minmax(0, 1fr); }
+  .pn .pn-main { padding: 0 clamp(20px, 3.2vw, 44px) 48px; }
+}
+/* el nombre del restaurante en dos renglones y el plan en uno, sin cortar a la mitad */
+.pn-brand-t b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 15px; }
+.pn-brand-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

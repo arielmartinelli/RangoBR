@@ -1,4 +1,5 @@
 import { getT } from "@/lib/i18n/server";
+import { SITE_URL } from "@/lib/site";
 import { DEMO_MODE } from "@/lib/db";
 import { EMAIL_ENABLED } from "@/lib/email";
 import { NewRestaurantForm } from "./new-restaurant-form";
@@ -10,7 +11,7 @@ export default async function NewRestaurantPage() {
       <section className="rounded-3xl bg-white p-6 ring-1 ring-black/5">
         <h2 className="font-display text-xl font-extrabold">{t("Novo restaurante")}</h2>
         <p className="mt-1 text-sm text-ink/60">{t("Só o básico. O dono completa o resto no painel (cardápio, equipe, Wi-Fi…). Começa um teste grátis de 7 dias.")}</p>
-        <NewRestaurantForm emailEnabled={EMAIL_ENABLED} />
+        <NewRestaurantForm emailEnabled={EMAIL_ENABLED} site={SITE_URL.replace(/^https?:\/\//, "")} />
       </section>
       {!EMAIL_ENABLED && (
         <p className="rounded-2xl bg-sand p-4 text-sm text-ink/70">
