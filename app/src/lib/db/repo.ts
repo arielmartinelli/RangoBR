@@ -1,4 +1,4 @@
-import type { BillingUpdate, Category, DayStats, EventType, Product, ProductInput, Restaurant, RestaurantUpdate, SessionUser } from "./types";
+import type { AdminRestaurantUpdate, BillingUpdate, Category, DayStats, EventType, Product, ProductInput, Restaurant, RestaurantUpdate, SessionUser } from "./types";
 
 /**
  * Todo el acceso a datos pasa por esta interfaz.
@@ -39,6 +39,10 @@ export interface Repo {
   createRestaurant(input: { slug: string; name: string; ownerEmail: string; ownerName: string; plan: Restaurant["plan"]; theme: Restaurant["theme"] }): Promise<{ restaurantId: string; ownerId: string; ownerIsNew: boolean }>;
   /** plan, estado y fin de la prueba (solo superadmin) */
   updateBilling(id: string, patch: BillingUpdate): Promise<void>;
+  /** edición completa desde el superadmin; falla si la dirección (slug) ya la usa otro */
+  adminUpdateRestaurant(id: string, patch: AdminRestaurantUpdate): Promise<void>;
+  /** borra el restaurante con todo lo suyo (menú, mesas, pedidos, equipo, métricas y fotos). Las cuentas de usuario quedan. */
+  deleteRestaurant(id: string): Promise<void>;
 }
 
 /** reordena una lista moviendo un elemento una posición; devuelve [id, nuevaPosición][] */

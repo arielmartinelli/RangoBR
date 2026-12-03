@@ -220,4 +220,24 @@ export const demoRepo: Repo = {
     Object.assign(r, patch, { updated_at: now() });
     await save();
   },
+  async adminUpdateRestaurant(id, patch) {
+    const db = await load();
+    const r = db.restaurants.find((x) => x.id === id);
+    if (!r) throw new Error("Restaurante não encontrado.");
+    if (patch.slug && db.restaurants.some((x) => x.slug === patch.slug && x.id !== id)) throw new Error("Esse endereço já está em uso");
+    Object.assign(r, patch, { updated_at: now() });
+    await save();
+  },
+  async deleteRestaurant(id) {
+    const db = await load();
+    // todas las tablas que cuelgan del restaurante (igual que el "on delete cascade" de Supabase)
+    const tables = db as unknown as Record<string, unknown>;
+    for (const [key, rows] of Object.entries(tables)) {
+      if (!Array.isArray(rows)) continue;
+      tables[key] = key === "restaurants"
+        ? rows.filter((x: { id?: string }) => x.id !== id)
+        : rows.filter((x: { restaurant_id?: string }) => x.restaurant_id !== id);
+    }
+    await save();
+  },
 };

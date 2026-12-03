@@ -158,6 +158,22 @@ export const supabaseRepo: Repo = {
     check(await admin.from("categories").insert({ restaurant_id: r.id, name: "Cardápio", position: 0 }));
     return { restaurantId: r.id, ownerId: userId, ownerIsNew };
   },
+  async adminUpdateRestaurant(id, patch) {
+    // clave de servicio: solo se llama desde acciones que ya pasaron requireAdmin()
+    const admin = service();
+    if (patch.slug && (await admin.from("restaurants").select("id").eq("slug", patch.slug).neq("id", id).maybeSingle()).data) throw new Error("Esse endereço já está em uso");
+    check(await admin.from("restaurants").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id));
+  },
+  async deleteRestaurant(id) {
+    const admin = service();
+    // fotos del menú (carpeta del restaurante en el bucket); si falla, igual se borra el restaurante
+    try {
+      const { data } = await admin.storage.from("menu").list(id, { limit: 1000 });
+      if (data?.length) await admin.storage.from("menu").remove(data.map((f) => `${id}/${f.name}`));
+    } catch { /* sin fotos */ }
+    // el resto se va solo: todas las tablas tienen "on delete cascade"
+    check(await admin.from("restaurants").delete().eq("id", id));
+  },
   async updateBilling(id, patch) {
     // con la sesión del superadmin: RLS y el trigger restaurants_protect_billing lo permiten solo a él
     check(await (await sb()).from("restaurants").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id));

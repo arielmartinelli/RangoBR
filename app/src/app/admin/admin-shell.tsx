@@ -4,7 +4,8 @@ import { LangPicker, useT } from "@/components/lang";
 import { ModePicker } from "@/components/mode";
 import { EnterReveal } from "@/components/enter-reveal";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { FILTERS, filterOf, type Counts } from "./filters";
 import { useCallback, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
 import { useCollapsed } from "@/components/side-state";
@@ -16,19 +17,24 @@ const NAV: { href: string; icon: IconName; label: string }[] = [
   { href: "/admin", icon: "grid", label: "Restaurantes" },
   { href: "/admin/novo", icon: "plus", label: "Novo restaurante" },
 ];
+/** ícono de cada filtro de la barra */
+const FILTER_ICON: Record<string, IconName> = { all: "grid", trial: "clock", active: "check", off: "close" };
 
 const STEPS: TourStep[] = [
   { title: "Superadmin do Rango", body: "Daqui você cria os restaurantes, manda o acesso para os donos e controla o teste e o plano de cada um." },
   { target: '[data-tour="/admin/novo"]', title: "1. Crie o restaurante", body: "Só o básico: nome, dono e e-mail. Começa um teste grátis de 7 dias." },
   { target: '[data-tour="invite"]', title: "2. Mande o link de acesso", body: "O dono recebe um link para criar a própria senha. Mande por WhatsApp ou e-mail. Se perder, gere outro aqui." },
-  { target: '[data-tour="billing"]', title: "3. Teste e plano", body: "Ative quando pagar, dê mais 7 dias de teste, pause ou mude entre Cardápio e Garçom." },
+  { target: '[data-tour="edit"]', title: "3. Editar tudo", body: "Em Editar você muda nome, endereço, tema, plano e teste, pausa ou ativa o restaurante, e também pode apagá-lo." },
+  { target: '[data-tour="filters"]', title: "Filtros", body: "Veja só os que estão em teste, pagando ou vencidos. O número mostra quantos tem em cada um." },
   { target: '[data-tour="painel"]', title: "Entrar como o restaurante", body: "Abra o painel de qualquer restaurante para ajudar a configurar." },
   { target: '[data-tour="help"]', title: "Sempre aqui", body: "Este tutorial fica em \"Como funciona\"." },
 ];
 
-export function AdminShell({ email, userId, children }: { email: string; userId: string; children: ReactNode }) {
+export function AdminShell({ email, userId, counts, children }: { email: string; userId: string; counts: Counts; children: ReactNode }) {
   const t = useT();
   const path = usePathname();
+  const filter = filterOf(useSearchParams().get("f") ?? undefined);
+  const title = path.startsWith("/admin/r/") ? t("Editar restaurante") : path === "/admin/novo" ? t("Novo restaurante") : filter === "all" ? t("Restaurantes") : t(FILTERS.find((f) => f.id === filter)!.label);
   const [drawer, setDrawer] = useState(false);
   const [collapsed, toggleCollapsed] = useCollapsed();
   const [tour, setTour] = useState(false);
@@ -50,12 +56,21 @@ export function AdminShell({ email, userId, children }: { email: string; userId:
           <span className="pn-logo"><Icon name="key" className="size-5" /></span>
           <span className="pn-brand-t"><b>{t("Superadmin")}</b><small>{t("Gestão dos restaurantes")}</small></span>
         </div>
-        <nav className="pn-nav">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={`pn-link adm-link${n === active ? " on" : ""}`} onClick={() => setDrawer(false)} data-tip={t(n.label)} data-tour={n.href}>
-              <span className="pn-ic"><Icon name={n.icon} /></span><span>{t(n.label)}</span>
-            </Link>
-          ))}
+        <nav className="pn-nav adm-nav">
+          <Link href="/admin/novo" className={`pn-link adm-new${path === "/admin/novo" ? " on" : ""}`} onClick={() => setDrawer(false)} data-tip={t("Novo restaurante")} data-tour="/admin/novo">
+            <span className="pn-ic"><Icon name="plus" /></span><span>{t("Novo restaurante")}</span>
+          </Link>
+          <small className="adm-nav-h">{t("Restaurantes")}</small>
+          <div className="adm-nav-group" data-tour="filters">
+            {FILTERS.map((f) => {
+              const on = (path === "/admin" && filter === f.id) || (f.id === "all" && path.startsWith("/admin/r/"));
+              return (
+                <Link key={f.id} href={f.id === "all" ? "/admin" : `/admin?f=${f.id}`} className={`pn-link adm-link adm-f-${f.id}${on ? " on" : ""}`} onClick={() => setDrawer(false)} data-tip={t(f.label)}>
+                  <span className="pn-ic"><Icon name={FILTER_ICON[f.id]} /></span><span>{t(f.label)}</span><em className="adm-count">{counts[f.id]}</em>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
         <div className="pn-side-foot">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa: el painel trae el tema del restaurante */}
@@ -82,7 +97,7 @@ export function AdminShell({ email, userId, children }: { email: string; userId:
       <main className="pn-main has-tabbar">
         <header className="pn-top">
           <button className="pn-burger" aria-label={t("Abrir menu")} onClick={() => setDrawer(true)}><Icon name="burger" /></button>
-          <div className="pn-top-t"><small>{t("Superadmin")}</small><h1 className="pn-title">{t(active.label)}</h1></div>
+          <div className="pn-top-t"><small>{t("Superadmin")}</small><h1 className="pn-title">{title}</h1></div>
         </header>
         <div key={path} className="pn-view on enter">{children}</div>
       </main>

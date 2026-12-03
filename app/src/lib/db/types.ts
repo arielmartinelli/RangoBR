@@ -66,6 +66,8 @@ export type DemoDB = {
 
 /** lo que solo el superadmin cambia: plan, estado y fin de la prueba */
 export type BillingUpdate = Partial<Pick<Restaurant, "plan" | "status" | "trial_ends_at">>;
+/** lo que el superadmin puede cambiar de un restaurante (incluye dirección, plan y estado) */
+export type AdminRestaurantUpdate = Partial<Pick<Restaurant, "name" | "initials" | "tagline" | "theme" | "slug" | "plan" | "status" | "trial_ends_at">>;
 
 export type RestaurantUpdate = Partial<Pick<Restaurant, "service_fee_pct" | "assignment_mode" | "name" | "initials" | "tagline" | "theme" | "review_url" | "instagram" | "wifi_ssid" | "wifi_password" | "logo_url">>;
 export type ProductInput = Pick<Product, "category_id" | "name" | "description" | "price_cents" | "photo_url" | "tag" | "available">;
