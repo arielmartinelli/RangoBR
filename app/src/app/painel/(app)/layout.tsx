@@ -20,6 +20,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         daysLeft={trialDaysLeft(restaurant)}
         restaurants={restaurants.map((r) => ({ id: r.id, name: r.name }))}
         email={user.email}
+        userId={user.id}
         isAdmin={user.platformAdmin}
         role={role}
       >

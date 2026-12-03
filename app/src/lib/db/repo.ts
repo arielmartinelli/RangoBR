@@ -35,7 +35,8 @@ export interface Repo {
 
   // superadmin
   listAllRestaurants(): Promise<Restaurant[]>;
-  createRestaurant(input: { slug: string; name: string; ownerEmail: string; ownerPassword: string; plan: Restaurant["plan"]; theme: Restaurant["theme"] }): Promise<void>;
+  /** crea el restaurante (prueba de 7 días) y el usuario dueño sin contraseña usable: entra por el link de invitación */
+  createRestaurant(input: { slug: string; name: string; ownerEmail: string; ownerName: string; plan: Restaurant["plan"]; theme: Restaurant["theme"] }): Promise<{ restaurantId: string; ownerId: string; ownerIsNew: boolean }>;
   /** plan, estado y fin de la prueba (solo superadmin) */
   updateBilling(id: string, patch: BillingUpdate): Promise<void>;
 }

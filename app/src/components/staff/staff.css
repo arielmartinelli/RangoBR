@@ -81,13 +81,23 @@
 .rg-callrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--st) 12%, transparent); border: 1px solid color-mix(in srgb, var(--st) 40%, transparent); }
 .rg-callrow > span { flex: 1; min-width: 0; display: grid; font-size: 14.5px; }
 .rg-callrow small { color: var(--muted); font-size: 12.5px; }
-.rg-tab { border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 12px; }
-.rg-tab-h { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0 4px; font-weight: 700; }
-.rg-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14.5px; }
-.rg-item .q { font-weight: 800; font-variant-numeric: tabular-nums; }
-.rg-item .n { display: grid; min-width: 0; }
+/* comanda: una tarjeta por persona; cada ítem en una sola fila (cantidad · plato · estado y acciones) */
+.rg-tab { border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); padding: 2px 12px 4px; background: var(--surface); }
+.rg-tab-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 11px 0 8px; font-weight: 800; font-size: 16px; }
+.rg-tab-h small { font-weight: 600; font-size: 12.5px; color: var(--muted); }
+.rg-item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--border); font-size: 14.5px; }
+.rg-item .q { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 7%, transparent); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rg-item .n { display: grid; gap: 1px; min-width: 0; padding-top: 1px; }
+.rg-item .n b { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.rg-item .n em { font-style: normal; font-size: 13px; font-weight: 600; color: #B45309; }
 .rg-item .n small { font-size: 12.5px; color: var(--muted); }
+.rg-item .side { display: flex; align-items: center; gap: 6px; padding-top: 2px; }
 .rg-item .acts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.rg-ib { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.rg-ib svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rg-ib.ok { border-color: #2F9E5B; background: #2F9E5B; color: #fff; }
+.rg-ib.danger:hover, .rg-ib.danger:active { border-color: #C2452D; color: #C2452D; }
+.rg-ib:disabled { opacity: .45; }
 .rg-item.is-canceled .n b { text-decoration: line-through; color: var(--muted); }
 .rg-money { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius); background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .rg-money div { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; }
@@ -131,3 +141,10 @@
 .rg-app .sw i { position: absolute; inset: 0; border-radius: 99px; transition: background .25s; }
 .rg-app .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3,1.4,.5,1); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .rg-app .sw input:checked + i::after { transform: translateX(18px); }
+
+/* celular: en los avisos, el texto ocupa todo el ancho y los botones van abajo */
+@media (max-width: 520px) {
+  .rg-calls .rg-callrow { flex-wrap: wrap; }
+  .rg-calls .rg-callrow > span { flex-basis: 100%; }
+  .rg-calls .rg-callrow > .rg-btn { flex: 1; height: 42px; }
+}

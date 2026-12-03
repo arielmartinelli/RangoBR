@@ -10,5 +10,5 @@ export default async function EquipePage() {
   if (r.plan !== "garcom") redirect("/painel");
   const h = await headers();
   const base = (process.env.NEXT_PUBLIC_SITE_URL || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`).replace(/\/$/, "");
-  return <EquipeEditor me={user.id} myRole={role} mode={r.assignment_mode ?? "rotation"} base={base} />;
+  return <EquipeEditor me={user.id} myRole={role} mode={r.assignment_mode ?? "rotation"} base={base} slug={r.slug} />;
 }

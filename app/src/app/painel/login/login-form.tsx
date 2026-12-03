@@ -67,8 +67,10 @@ const Eye = ({ open }: { open: boolean }) => (
  * se pone verde y la tapa se levanta dejando ver el painel. Al fallar, la campana dice que no
  * (se sacude), titila en rojo y el campo de la contraseña tiembla.
  */
-export function LoginForm({ children, footer }: { children?: ReactNode; footer?: ReactNode }) {
+export function LoginForm({ children, footer, team }: { children?: ReactNode; footer?: ReactNode; team?: { slug: string; name: string } | null }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
+  // equipo (garçom, cozinha, recepção): usuario + PIN. Dueño y gerente: e-mail + contraseña
+  const [mode, setMode] = useState<"email" | "team">(team ? "team" : "email");
   const [entering, setEntering] = useState(false);
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(true);
@@ -165,15 +167,39 @@ export function LoginForm({ children, footer }: { children?: ReactNode; footer?:
 
       <div ref={card} className="rounded-3xl bg-white p-7 shadow-[0_30px_80px_-30px_rgba(28,23,20,.35)] ring-1 ring-black/5">
         {children}
-        <form ref={form} action={action} className="mt-6 grid gap-4" onSubmit={unlockAudio}>
-          <label className="grid gap-1.5 text-sm font-semibold text-ink/70" htmlFor="email">
-            E-mail
-            <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={state.email} className={field} />
-          </label>
+        <div className="mt-5 grid grid-cols-2 rounded-xl bg-cream p-1 text-sm font-semibold" role="tablist" aria-label="Como você entra">
+          {([["email", "Dono / gerente"], ["team", "Equipe (PIN)"]] as const).map(([m, label]) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+              className={`rounded-lg px-3 py-2 transition ${mode === m ? "bg-white text-ink shadow-sm" : "text-ink/55 hover:text-ink"}`}>{label}</button>
+          ))}
+        </div>
+        <form ref={form} action={action} className="mt-5 grid gap-4" onSubmit={unlockAudio}>
+          <input type="hidden" name="mode" value={mode} />
+          {mode === "email" ? (
+            <label className="grid gap-1.5 text-sm font-semibold text-ink/70" htmlFor="email">
+              E-mail
+              <input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={state.email} className={field} />
+            </label>
+          ) : (<>
+            {team ? <input type="hidden" name="slug" value={team.slug} /> : (
+              <label className="grid gap-1.5 text-sm font-semibold text-ink/70" htmlFor="slug">
+                Código do restaurante
+                <input id="slug" name="slug" autoCapitalize="none" spellCheck={false} required placeholder="ex.: boteco-da-vila" className={field} />
+              </label>
+            )}
+            <label className="grid gap-1.5 text-sm font-semibold text-ink/70" htmlFor="username">
+              Usuário
+              <input id="username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={state.email} className={field} />
+            </label>
+          </>)}
           <label className="grid gap-1.5 text-sm font-semibold text-ink/70" htmlFor="password">
-            Senha
+            <span className="flex items-center justify-between">
+              {mode === "email" ? "Senha" : "PIN"}
+              {mode === "email" && <Link href="/painel/recuperar" className="text-xs font-semibold text-brand-dark underline underline-offset-2">Esqueci minha senha</Link>}
+            </span>
             <span className="relative block">
               <input ref={pass} id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required
+                {...(mode === "team" ? { inputMode: "numeric" as const, pattern: "\\d{6}", maxLength: 6, title: "6 números" } : {})}
                 className={`${field} pr-12 ${state.error ? "border-red-400" : ""}`} />
               <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Ocultar senha" : "Mostrar senha"} aria-pressed={show}
                 className="absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-lg text-ink/50 transition hover:bg-black/5 hover:text-ink">
@@ -181,6 +207,7 @@ export function LoginForm({ children, footer }: { children?: ReactNode; footer?:
               </button>
             </span>
           </label>
+          {mode === "team" && <p className="-mt-2 text-xs text-ink/55">Esqueceu o PIN? Peça um novo para o dono ou gerente.</p>}
           <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink/75">
             <input type="checkbox" name="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-brand" />
             Manter conectado neste aparelho

@@ -9,7 +9,7 @@ import type { Restaurant } from "./db/types";
  * - trial vencido, past_due o canceled: el QR y los pedidos se pausan. El dueño sigue
  *   entrando al painel, ve el aviso y no pierde nada de lo cargado.
  */
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 7;
 
 type Billing = Pick<Restaurant, "status"> & { trial_ends_at?: string | null };
 

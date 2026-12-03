@@ -106,20 +106,18 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
               {d && !d.tabs.length && <p className="rg-empty">{d.session ? "Mesa aberta, mas ainda sem pedidos." : "Mesa livre. Lance um pedido para abrir."}</p>}
               {d?.tabs.map((t) => (
                 <div key={t.id || "mesa"} className="rg-tab">
-                  <div className="rg-tab-h"><span>{t.label}</span><span>{fmt(t.subtotal)}</span></div>
+                  <div className="rg-tab-h"><span>{t.label}<small> · {((c) => `${c} ${c === 1 ? "item" : "itens"}`)(t.items.filter((x) => x.status !== "canceled").reduce((n, x) => n + x.qty, 0))}</small></span><span>{fmt(t.subtotal)}</span></div>
                   {t.items.map((i) => (
                     <div key={i.id} className={`rg-item is-${i.status}`}>
-                      <span className="q">{i.qty}×</span>
-                      <span className="n"><b>{i.name}</b>{i.notes && <small>{i.notes}</small>}<small>{fmt(i.qty * i.unit_price_cents)} · há {since(i.at, now)}</small></span>
-                      <span className={`rg-chip ${i.status}`}>{STATUS[i.status]}</span>
-                      {(i.status === "ready" || (i.status !== "delivered" && i.status !== "canceled" && (boss || i.status === "queued"))) && (
-                        <span className="acts">
-                          {i.status === "ready" && <button className="rg-btn sm ok" disabled={busy} onClick={() => run("item_status", { ids: [i.id], status: "delivered" }, "Marcado como entregue")}>Entregue</button>}
-                          {(boss || i.status === "queued") && (
-                            <button className="rg-btn sm danger" disabled={busy} onClick={() => { if (confirm(`Cancelar ${i.qty}× ${i.name}?`)) run("item_status", { ids: [i.id], status: "canceled" }, "Item cancelado"); }}>Cancelar</button>
-                          )}
-                        </span>
-                      )}
+                      <span className="q">{i.qty}</span>
+                      <span className="n"><b>{i.name}</b>{i.notes && <em>“{i.notes}”</em>}<small>{fmt(i.qty * i.unit_price_cents)} · há {since(i.at, now)}</small></span>
+                      <span className="side">
+                        <span className={`rg-chip ${i.status}`}>{STATUS[i.status]}</span>
+                        {i.status === "ready" && <button className="rg-ib ok" title="Marcar como entregue" aria-label={`Entregue: ${i.name}`} disabled={busy} onClick={() => run("item_status", { ids: [i.id], status: "delivered" }, "Marcado como entregue")}><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" /></svg></button>}
+                        {i.status !== "delivered" && i.status !== "canceled" && (boss || i.status === "queued") && (
+                          <button className="rg-ib danger" title="Cancelar item" aria-label={`Cancelar ${i.name}`} disabled={busy} onClick={() => { if (confirm(`Cancelar ${i.qty}× ${i.name}?`)) run("item_status", { ids: [i.id], status: "canceled" }, "Item cancelado"); }}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                        )}
+                      </span>
                     </div>
                   ))}
                 </div>

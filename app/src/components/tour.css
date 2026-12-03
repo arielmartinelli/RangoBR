@@ -1,0 +1,23 @@
+/* tutorial guiado (components/tour.tsx): colores propios para verse igual con cualquier tema */
+.tour { position: fixed; inset: 0; z-index: 200; font-family: var(--font-body, system-ui), system-ui, sans-serif; }
+.tour-spot { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(20,16,14,.58), 0 0 0 3px #E8572A; transition: top .38s cubic-bezier(.2,.8,.2,1), left .38s cubic-bezier(.2,.8,.2,1), width .38s cubic-bezier(.2,.8,.2,1), height .38s cubic-bezier(.2,.8,.2,1); pointer-events: auto; }
+.tour-spot.none { box-shadow: 0 0 0 9999px rgba(20,16,14,.58); }
+.tour-card { position: fixed; width: min(340px, calc(100vw - 28px)); padding: 18px 18px 14px; border-radius: 20px; background: #fff; color: #1C1714; box-shadow: 0 30px 70px -20px rgba(0,0,0,.45); animation: tour-in .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes tour-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.tour-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.tour-count { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #C2461C; }
+.tour-skip { font-size: 13px; font-weight: 600; color: #8A8077; background: none; border: 0; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+.tour-skip:hover { color: #1C1714; background: #F2E8D9; }
+.tour-card h3 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
+.tour-card p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.55; color: #5E554C; }
+.tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.tour-dots { flex: 1; display: flex; gap: 5px; }
+.tour-dots i { width: 6px; height: 6px; border-radius: 99px; background: #E9DFD2; transition: width .3s, background .3s; }
+.tour-dots i.done { background: #F2B39C; }
+.tour-dots i.on { width: 18px; background: #E8572A; }
+.tour-btn { height: 38px; padding: 0 16px; border: 0; border-radius: 99px; background: #E8572A; color: #fff; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; transition: background .2s, transform .15s; }
+.tour-btn:hover { background: #C2461C; }
+.tour-btn:active { transform: scale(.97); }
+.tour-btn.ghost { background: #F2E8D9; color: #1C1714; }
+.tour-btn.ghost:hover { background: #E9DFD2; }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; animation: none; } }

@@ -5,7 +5,7 @@
  */
 
 export type Role = "owner" | "manager" | "waiter" | "kitchen" | "cashier";
-export const ROLE_LABEL: Record<Role, string> = { owner: "Dono", manager: "Gerente", waiter: "Garçom", kitchen: "Cozinha / bar", cashier: "Caixa" };
+export const ROLE_LABEL: Record<Role, string> = { owner: "Dono", manager: "Gerente", waiter: "Garçom", kitchen: "Cozinha / bar", cashier: "Recepção / caixa" };
 export const STAFF_ROLES: Role[] = ["manager", "waiter", "kitchen", "cashier"];
 
 export type Member = {
@@ -112,4 +112,4 @@ export type PushSub = { id: string; restaurant_id: string; user_id: string; endp
 export type TableName =
   | "members" | "categories" | "products" | "restaurants"
   | "sectors" | "stations" | "sector_waiters" | "dining_tables"
-  | "table_sessions" | "tabs" | "orders" | "order_items" | "service_calls" | "payments" | "push_subscriptions";
+  | "table_sessions" | "tabs" | "orders" | "order_items" | "service_calls" | "payments" | "push_subscriptions" | "access_links";

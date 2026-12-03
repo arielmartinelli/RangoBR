@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { act, useLive } from "@/components/staff/client";
+import { normUsername, staffUsername } from "@/lib/staff-id";
 import { Icon } from "../icons";
 import { useToast } from "../toast";
 
@@ -14,12 +15,12 @@ type Setup = {
   categories: { id: string; name: string; station_id: string | null }[];
 };
 
-const ROLE: Record<Role, string> = { owner: "Dono", manager: "Gerente", waiter: "Garçom", kitchen: "Cozinha / bar", cashier: "Caixa" };
+const ROLE: Record<Role, string> = { owner: "Dono", manager: "Gerente", waiter: "Garçom", kitchen: "Cozinha / bar", cashier: "Recepção / caixa" };
 const ROLE_HELP: Record<Exclude<Role, "owner">, string> = {
-  waiter: "App do garçom: chamados, pratos prontos, lançar pedidos e fechar mesas.",
-  kitchen: "Só a tela da cozinha/bar.",
-  cashier: "Só o Salão: mapa de mesas, conta e pagamentos.",
-  manager: "Tudo do painel, menos mudar o dono.",
+  waiter: "App do garçom: chamados, pratos prontos, lançar pedidos e fechar mesas. Entra com usuário e PIN.",
+  kitchen: "Só a tela da cozinha/bar. Entra com usuário e PIN.",
+  cashier: "Salão, contas e pagamentos, e acompanha a tela da cozinha. Entra com usuário e PIN.",
+  manager: "Tudo do painel, com métricas e equipe, menos mudar o dono. Entra com e-mail e senha.",
 };
 
 /** senha fácil de ditar: duas palavras + número */
@@ -29,13 +30,24 @@ function suggestPassword() {
   return `${w[r(w.length)]}-${w[r(w.length)]}-${10 + r(90)}`;
 }
 
-export function EquipeEditor({ me, myRole, mode, base }: { me: string; myRole: string; mode: string; base: string }) {
+/** PIN de 6 números para quem entra sem e-mail */
+const suggestPin = () => String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
+
+type Created = { name: string; login: string; secret: string; pin: boolean };
+
+export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myRole: string; mode: string; base: string; slug: string }) {
   const { data, error, reload } = useLive<Setup>({ view: "setup" }, 20000);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [assign, setAssign] = useState(mode);
-  const [form, setForm] = useState({ name: "", email: "", password: suggestPassword(), role: "waiter" as Role, sectors: [] as string[] });
-  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
+  const [form, setForm] = useState({ name: "", username: "", userEdited: false, pin: suggestPin(), email: "", password: suggestPassword(), role: "waiter" as Role, sectors: [] as string[] });
+  const [created, setCreated] = useState<Created | null>(null);
+  const teamLink = `${base}/painel/login?r=${slug}`;
+  const usesPin = form.role !== "manager";
+  const copy = async (text: string, ok: string) => { try { await navigator.clipboard.writeText(text); toast.show(ok); } catch { prompt("Copie:", text); } };
+  const shareText = (c: Created) => c.pin
+    ? `Oi ${c.name}! Seu acesso ao Rango:\n${teamLink}\nUsuário: ${c.login}\nPIN: ${c.secret}`
+    : `Oi ${c.name}! Seu acesso ao painel do Rango:\n${base}/painel/login\nE-mail: ${c.login}\nSenha: ${c.secret}`;
   const [stationName, setStationName] = useState("");
 
   async function run(op: string, payload: Record<string, unknown>, ok?: string) {
@@ -61,7 +73,7 @@ export function EquipeEditor({ me, myRole, mode, base }: { me: string; myRole: s
                 <span className="pn-tbl" style={{ background: m.on_shift ? "#2F9E5B" : undefined }}>{(m.name || m.email).slice(0, 1).toUpperCase()}</span>
                 <span className="pn-row-t" style={{ minWidth: 160 }}>
                   <b>{m.name || m.email.split("@")[0]}{m.user_id === me ? " (você)" : ""}</b>
-                  <small>{m.email}{m.role === "waiter" ? (m.on_shift ? " · em turno" : " · fora do turno") : ""}</small>
+                  <small>{staffUsername(m.email) ? `usuário: ${staffUsername(m.email)}` : m.email}{m.role === "waiter" ? (m.on_shift ? " · em turno" : " · fora do turno") : ""}</small>
                   {m.role === "waiter" && data.sectors.length > 0 && (
                     <span className="rg-quick" style={{ marginTop: 6 }}>
                       {data.sectors.map((s) => {
@@ -80,9 +92,10 @@ export function EquipeEditor({ me, myRole, mode, base }: { me: string; myRole: s
                 {editable && (
                   <div className="pn-actions" style={{ alignSelf: "center" }}>
                     {m.role === "waiter" && <button className="pn-icon-btn" title={m.on_shift ? "Tirar do turno" : "Colocar em turno"} disabled={busy} onClick={() => run("on_shift", { user_id: m.user_id, on: !m.on_shift }, m.on_shift ? "Saiu do turno" : "Entrou no turno")}><Icon name="clock" /></button>}
-                    <button className="pn-icon-btn" title="Nova senha" disabled={busy} onClick={() => {
-                      const p = prompt(`Nova senha para ${m.name || m.email} (mínimo 8 caracteres):`, suggestPassword());
-                      if (p) run("staff_update", { user_id: m.user_id, password: p }, "Senha trocada. Passe a nova senha para a pessoa.");
+                    <button className="pn-icon-btn" title={staffUsername(m.email) ? "Novo PIN" : "Nova senha"} disabled={busy} onClick={() => {
+                      const pin = Boolean(staffUsername(m.email));
+                      const p = prompt(pin ? `Novo PIN para ${m.name} (6 números):` : `Nova senha para ${m.name || m.email} (mínimo 8 caracteres):`, pin ? suggestPin() : suggestPassword());
+                      if (p) run("staff_update", { user_id: m.user_id, password: p.trim() }, pin ? "PIN trocado. Passe o novo PIN para a pessoa." : "Senha trocada. Passe a nova senha para a pessoa.");
                     }}><Icon name="key" /></button>
                     <button className="pn-icon-btn danger" title="Remover" disabled={busy} onClick={() => { if (confirm(`Remover ${m.name || m.email} da equipe? A conta dela é apagada.`)) run("staff_remove", { user_id: m.user_id }, "Pessoa removida"); }}><Icon name="trash" /></button>
                   </div>
@@ -97,24 +110,38 @@ export function EquipeEditor({ me, myRole, mode, base }: { me: string; myRole: s
           {created ? (
             <div className="rg-callrow rg-ready">
               <span>
-                <b>Conta criada! Passe estes dados para a pessoa:</b>
-                <small>Entrar em <b>{base}/painel/login</b></small>
-                <small>E-mail: <b>{created.email}</b> · Senha: <b>{created.password}</b></small>
+                <b>Acesso criado! Passe estes dados para {created.name}:</b>
+                <small>Entrar em <b>{created.pin ? teamLink.replace(/^https?:\/\//, "") : `${base.replace(/^https?:\/\//, "")}/painel/login`}</b></small>
+                <small>{created.pin ? "Usuário" : "E-mail"}: <b>{created.login}</b> · {created.pin ? "PIN" : "Senha"}: <b>{created.secret}</b></small>
               </span>
-              <button className="rg-btn sm ghost" onClick={() => setCreated(null)}>Ok</button>
+              <span className="rg-quick">
+                <a className="rg-btn sm" href={`https://wa.me/?text=${encodeURIComponent(shareText(created))}`} target="_blank" rel="noopener">WhatsApp</a>
+                <button className="rg-btn sm ghost" onClick={() => copy(shareText(created), "Dados copiados")}>Copiar</button>
+                <button className="rg-btn sm ghost" onClick={() => setCreated(null)}>Ok</button>
+              </span>
             </div>
           ) : (
             <form className="pn-form" onSubmit={async (e) => {
               e.preventDefault();
-              if (await run("staff_add", form, "Pessoa adicionada")) {
-                setCreated({ email: form.email.trim().toLowerCase(), password: form.password });
-                setForm({ name: "", email: "", password: suggestPassword(), role: form.role, sectors: [] });
+              const payload = usesPin
+                ? { name: form.name, username: form.username, pin: form.pin, role: form.role, sectors: form.sectors }
+                : { name: form.name, email: form.email, password: form.password, role: form.role, sectors: [] };
+              if (await run("staff_add", payload, "Pessoa adicionada")) {
+                setCreated(usesPin
+                  ? { name: form.name.trim(), login: normUsername(form.username), secret: form.pin, pin: true }
+                  : { name: form.name.trim(), login: form.email.trim().toLowerCase(), secret: form.password, pin: false });
+                setForm({ name: "", username: "", userEdited: false, pin: suggestPin(), email: "", password: suggestPassword(), role: form.role, sectors: [] });
               }
             }}>
               <div className="pn-form-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-                <label><span>Nome</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={40} required placeholder="Ex.: Carla" /></label>
-                <label><span>E-mail</span><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required placeholder="carla@email.com" autoComplete="off" /></label>
-                <label><span>Senha</span><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required autoComplete="new-password" /></label>
+                <label><span>Nome</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, username: form.userEdited ? form.username : normUsername(e.target.value.split(" ")[0] ?? "") })} maxLength={40} required placeholder="Ex.: Carla" /></label>
+                {usesPin ? <>
+                  <label><span>Usuário</span><input value={form.username} onChange={(e) => setForm({ ...form, username: normUsername(e.target.value), userEdited: true })} required minLength={2} maxLength={24} placeholder="carla" autoComplete="off" autoCapitalize="none" /></label>
+                  <label><span>PIN (6 números)</span><input value={form.pin} onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "").slice(0, 6) })} required pattern="\d{6}" inputMode="numeric" autoComplete="off" /></label>
+                </> : <>
+                  <label><span>E-mail</span><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required placeholder="gerente@email.com" autoComplete="off" /></label>
+                  <label><span>Senha</span><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required autoComplete="new-password" /></label>
+                </>}
                 <label><span>Função</span>
                   <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
                     {roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}
@@ -181,7 +208,11 @@ export function EquipeEditor({ me, myRole, mode, base }: { me: string; myRole: s
             <li><span className="pn-check"><Icon name="bell" /></span><span><b>App do garçom</b> · {base.replace(/^https?:\/\//, "")}/garcom<br /><small className="rg-muted">No celular. Dá para instalar na tela de início e receber avisos.</small></span></li>
             <li><span className="pn-check"><Icon name="flame" /></span><span><b>Cozinha / bar</b> · {base.replace(/^https?:\/\//, "")}/cozinha<br /><small className="rg-muted">Num tablet ou TV na cozinha. Escolha a tela (Cozinha, Bar) no topo.</small></span></li>
           </div>
-          <p className="pn-help" style={{ marginTop: 10 }}>Todos entram com o próprio e-mail e senha em /painel/login. Cada um cai direto na sua tela.</p>
+          <p className="pn-help" style={{ marginTop: 10 }}>Link de entrada da equipe (usuário + PIN). Cada um cai direto na sua tela:</p>
+          <div className="pn-inline-form" style={{ marginTop: 8 }}>
+            <input readOnly value={teamLink} onFocus={(e) => e.currentTarget.select()} aria-label="Link de entrada da equipe" />
+            <button type="button" className="pn-btn" onClick={() => copy(teamLink, "Link copiado")}>Copiar</button>
+          </div>
         </div>
       </div>
       {toast.node}

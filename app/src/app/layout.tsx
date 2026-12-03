@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -21,7 +21,15 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   twitter: { card: "summary_large_image" },
+  // íconos: favicon.ico, icon.svg y apple-icon.png salen solos de src/app; este PNG de 48px es el que prefiere Google
+  icons: { other: [{ rel: "icon", url: "/icons/rango-48.png", sizes: "48x48", type: "image/png" }] },
+  // iPhone: "Adicionar à Tela de Início" abre como app, con el nombre Rango
+  appleWebApp: { capable: true, title: "Rango", statusBarStyle: "default" },
+  applicationName: "Rango",
 };
+
+/** celular: sin zoom con los dedos ni al tocar un campo, se usa como una app */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

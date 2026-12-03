@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY, SUPABASE_URL } from "../env";
 import { REMEMBER_COOKIE, rememberFrom, withRemember } from "../remember";
@@ -139,11 +140,13 @@ export const supabaseRepo: Repo = {
   async listAllRestaurants() {
     return check(await (await sb()).from("restaurants").select("*").order("created_at", { ascending: false })) as Restaurant[];
   },
-  async createRestaurant({ slug, name, ownerEmail, ownerPassword, plan, theme }) {
+  async createRestaurant({ slug, name, ownerEmail, ownerName, plan, theme }) {
     const admin = service();
-    // usuario dueño: si ya existe, se reutiliza
+    if ((await admin.from("restaurants").select("id").eq("slug", slug).maybeSingle()).data) throw new Error("Esse endereço já está em uso");
+    // usuario dueño: si ya existe, se reutiliza. La contraseña es aleatoria: crea la suya con el link de invitación
     let userId: string | undefined;
-    const created = await admin.auth.admin.createUser({ email: ownerEmail, password: ownerPassword, email_confirm: true });
+    const created = await admin.auth.admin.createUser({ email: ownerEmail, password: randomBytes(24).toString("base64url"), email_confirm: true });
+    const ownerIsNew = Boolean(created.data.user);
     if (created.data.user) userId = created.data.user.id;
     else {
       const list = await admin.auth.admin.listUsers({ perPage: 1000 });
@@ -151,8 +154,9 @@ export const supabaseRepo: Repo = {
     }
     if (!userId) throw new Error(created.error?.message ?? "Não foi possível criar o usuário");
     const r = check(await admin.from("restaurants").insert({ slug, name, initials: initialsOf(name), plan, theme, status: "trial", trial_ends_at: trialEndsFrom() }).select("id").single()) as { id: string };
-    check(await admin.from("members").insert({ restaurant_id: r.id, user_id: userId, role: "owner" }));
+    check(await admin.from("members").insert({ restaurant_id: r.id, user_id: userId, role: "owner", name: ownerName, email: ownerEmail }));
     check(await admin.from("categories").insert({ restaurant_id: r.id, name: "Cardápio", position: 0 }));
+    return { restaurantId: r.id, ownerId: userId, ownerIsNew };
   },
   async updateBilling(id, patch) {
     // con la sesión del superadmin: RLS y el trigger restaurants_protect_billing lo permiten solo a él

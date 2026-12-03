@@ -195,7 +195,7 @@ export const demoRepo: Repo = {
   async listAllRestaurants() {
     return [...(await load()).restaurants].sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
-  async createRestaurant({ slug, name, ownerEmail, ownerPassword, plan, theme }) {
+  async createRestaurant({ slug, name, ownerEmail, ownerName, plan, theme }) {
     const db = await load();
     if (db.restaurants.some((r) => r.slug === slug)) throw new Error("Esse endereço já está em uso");
     const id = randomUUID();
@@ -204,11 +204,14 @@ export const demoRepo: Repo = {
       review_url: "", instagram: "", wifi_ssid: "", wifi_password: "", logo_url: "", service_fee_pct: 10, assignment_mode: "rotation", created_at: now(), updated_at: now(),
     });
     let user = db.users.find((u) => u.email.toLowerCase() === ownerEmail.toLowerCase());
-    if (!user) { user = { id: randomUUID(), email: ownerEmail, password: ownerPassword, platform_admin: false }; db.users.push(user); }
-    db.members.push({ restaurant_id: id, user_id: user.id, role: "owner", name: "", email: ownerEmail, on_shift: false, last_assigned_at: null });
+    const ownerIsNew = !user;
+    // contraseña aleatoria que nadie conoce: el dueño crea la suya con el link de invitación
+    if (!user) { user = { id: randomUUID(), email: ownerEmail, password: randomUUID(), platform_admin: false }; db.users.push(user); }
+    db.members.push({ restaurant_id: id, user_id: user.id, role: "owner", name: ownerName, email: ownerEmail, on_shift: false, last_assigned_at: null });
     const cid = randomUUID();
     db.categories.push({ id: cid, restaurant_id: id, name: "Cardápio", position: 0 });
     await save();
+    return { restaurantId: id, ownerId: user.id, ownerIsNew };
   },
   async updateBilling(id, patch) {
     const db = await load();

@@ -41,6 +41,8 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [theme, setTheme] = useState<ThemeId>("boteco");
   const [frameReady, setFrameReady] = useState(true);
+  // celular: menú con las secciones, entrar y el idioma
+  const [menu, setMenu] = useState(false);
   const t = DICT[lang];
 
   const changeLang = (l: Lang) => {
@@ -119,9 +121,25 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
               <button onClick={() => changeLang("es")} aria-pressed={lang === "es"}>ES</button>
             </div>
             <Link href="/painel/login" className="btn btn-quiet">{t.nav.login}</Link>
+            <button className="lp-burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+              <Svg d={menu ? '<path d="M6 6l12 12M18 6 6 18"/>' : '<path d="M4 7h16M4 12h16M4 17h16"/>'} />
+            </button>
           </div>
         </div>
         <span className="lp-progress" ref={barRef} aria-hidden />
+        <div className={`lp-sheet${menu ? " open" : ""}`} onClick={() => setMenu(false)}>
+          <nav className="lp-sheet-in" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
+            {([["#como", t.nav.how], ["#estilos", t.nav.styles], ["#planos", t.nav.plans], ["#duvidas", t.nav.faq]] as const).map(([href, label]) => (
+              <a key={href} href={href} onClick={() => setMenu(false)}>{label}<Arrow /></a>
+            ))}
+            <div className="lp-sheet-lang" role="group" aria-label={t.langLabel}>
+              <span>{t.langLabel}</span>
+              <button onClick={() => changeLang("pt")} aria-pressed={lang === "pt"}>🇧🇷 Português</button>
+              <button onClick={() => changeLang("es")} aria-pressed={lang === "es"}>🇦🇷 Español</button>
+            </div>
+            <Link href="/painel/login" className="btn btn-primary btn-lg">{t.nav.login}</Link>
+          </nav>
+        </div>
       </header>
 
       <section className="lp-wrap hero" ref={heroRef}>

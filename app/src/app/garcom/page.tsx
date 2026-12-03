@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   icons: { apple: "/icons/apple-touch-180.png" },
   robots: { index: false },
 };
-export const viewport: Viewport = { themeColor: "#F4EEE4", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#F4EEE4", width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
 
 /** app del garçom: sus chamados, lo que está pronto para llevar y el mapa de mesas */
 export default async function GarcomPage() {

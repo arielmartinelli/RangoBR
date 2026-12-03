@@ -1,0 +1,29 @@
+/* barra de pestañas abajo, estilo iPhone: solo en el celular (en la PC queda la navegación normal) */
+.tabbar { display: none; }
+@media (max-width: 959px) {
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--surface, #fff) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.8) blur(18px); backdrop-filter: saturate(1.8) blur(18px);
+    border-top: 1px solid var(--border, rgba(0,0,0,.1));
+  }
+  .tabbar-i {
+    position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 50px; padding: 4px 2px;
+    border: 0; border-radius: 12px; background: none; color: var(--muted, #8A8077); font: 600 10.5px/1.1 var(--font-body, system-ui), system-ui, sans-serif;
+    text-decoration: none; letter-spacing: .01em; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color .2s;
+  }
+  .tabbar-i svg { width: 25px; height: 25px; stroke-width: 1.8; transition: transform .3s cubic-bezier(.3,1.5,.5,1); }
+  .tabbar-i.on { color: var(--accent, #E8572A); }
+  .tabbar-i.on svg { transform: translateY(-1px) scale(1.06); stroke-width: 2.1; }
+  .tabbar-i:active svg { transform: scale(.9); }
+  .tabbar-i span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar-badge {
+    position: absolute; top: 3px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
+    background: #E5383B; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--surface, #fff);
+  }
+  /* el contenido no queda tapado por la barra */
+  .has-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+  .hide-on-phone { display: none !important; }
+}

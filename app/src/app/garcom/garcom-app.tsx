@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Tour, type TourStep } from "@/components/tour";
+import "@/components/tabbar.css";
 import { LogoMark } from "@/components/logo";
 import { act, beep, since, unlockSound, useLive, useNow, vibrate, type Realtime } from "@/components/staff/client";
 import { FloorMap, Legend, type FloorTable, type Sector } from "@/components/staff/floor-map";
 import { TableSheet } from "@/components/staff/table-sheet";
 import { useStaffToast } from "@/components/staff/toast";
 import { Icon } from "@/app/painel/(app)/icons";
-import { logout } from "@/app/painel/login/actions";
 
 type View = {
   me: { id: string; name: string; role: string; on_shift: boolean };
@@ -16,6 +17,15 @@ type View = {
   tables: FloorTable[];
   sectors: Sector[];
 };
+
+const STEPS: TourStep[] = [
+  { title: "Seu app de garçom", body: "Aqui chegam os chamados das mesas e os pratos prontos. Te mostro rapidinho." },
+  { target: '[data-tour="shift"]', title: "Turno", body: "Ligue quando começar a trabalhar: só quem está em turno recebe mesas novas." },
+  { target: '[data-tour="push"]', title: "Avisos no celular", body: "Ative para o celular tocar e vibrar com chamados e pratos prontos, mesmo bloqueado." },
+  { target: '[data-tour="now"]', title: "Agora", body: "Chamados das mesas e o que está pronto na cozinha para levar. Toque em Atendido ou Entreguei quando terminar." },
+  { target: '[data-tour="tables"]', title: "Mesas", body: "O mapa do salão. Abra uma mesa para lançar pedidos, ver a conta e fechar." },
+  { target: '[data-tour="help"]', title: "Sempre aqui", body: "Abra este tutorial de novo quando quiser." },
+];
 
 type PushState = "checking" | "on" | "off" | "denied" | "unsupported" | "ios-install";
 
@@ -35,6 +45,8 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
   const [busy, setBusy] = useState(false);
   const [push, setPush] = useState<PushState>("checking");
   const seen = useRef<Set<string> | null>(null);
+  const [tour, setTour] = useState(false);
+  const closeTour = useCallback(() => setTour(false), []);
 
   // primer toque: habilita el sonido de los avisos
   useEffect(() => {
@@ -99,18 +111,19 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
   const tables = data ? (onlyMine ? data.tables.filter((t) => t.waiter_id === me.id || (t.state !== "free" && !t.waiter_id)) : data.tables) : [];
 
   return (
-    <main className="rg-app" style={{ paddingBottom: 90 }}>
+    <main className="rg-app has-tabbar" style={{ paddingBottom: 90 }}>
       <header style={{ position: "sticky", top: 0, zIndex: 20, display: "flex", alignItems: "center", gap: 12, padding: "calc(12px + env(safe-area-inset-top)) 16px 12px", background: "color-mix(in srgb, var(--bg) 92%, transparent)", backdropFilter: "blur(10px)", borderBottom: "1px solid var(--border)" }}>
         <LogoMark size={34} />
         <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
           <b style={{ fontFamily: "var(--font-head)", fontSize: 18, lineHeight: 1.1 }}>Olá, {me.name}</b>
           <small className="rg-muted" style={{ fontSize: 12.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{restaurant}</small>
         </div>
-        <label className="rg-check" style={{ fontSize: 13, fontWeight: 700 }}>
+        <button className="rg-x hide-on-phone" aria-label="Como funciona" title="Como funciona" data-tour="help" onClick={() => setTour(true)}><Icon name="help" /></button>
+        <label className="rg-check" style={{ fontSize: 13, fontWeight: 700 }} data-tour="shift">
           <span className="sw"><input type="checkbox" checked={onShift} disabled={!data || busy} onChange={(e) => run("on_shift", { on: e.target.checked }, e.target.checked ? "Você entrou no turno" : "Você saiu do turno")} /><i style={{ background: onShift ? "#2F9E5B" : "var(--border)" }} /></span>
           {onShift ? "Em turno" : "Fora"}
         </label>
-        <form action={logout}><button className="rg-x" aria-label="Sair" title="Sair"><Icon name="out" /></button></form>
+        <form action="/painel/sair" method="post"><button className="rg-x" aria-label="Sair" title="Sair"><Icon name="out" /></button></form>
       </header>
 
       <div style={{ display: "grid", gap: 14, padding: "14px 16px", maxWidth: 760, margin: "0 auto" }}>
@@ -122,7 +135,7 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
           </div>
         )}
         {push === "off" && (
-          <div className="rg-callrow rg-ready">
+          <div className="rg-callrow rg-ready" data-tour="push">
             <span><b>Receba avisos no celular</b><small>Chamados e pratos prontos, mesmo com a tela bloqueada.</small></span>
             <button className="rg-btn sm" onClick={enablePush}>Ativar</button>
           </div>
@@ -134,9 +147,9 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
         )}
         {push === "denied" && <p className="rg-muted" style={{ fontSize: 13 }}>Os avisos estão bloqueados neste navegador. Libere nas configurações do site para receber chamados com a tela bloqueada.</p>}
 
-        <nav className="rg-seg" style={{ gridTemplateColumns: "1fr 1fr" }} aria-label="Seções">
-          <button className={tab === "now" ? "on" : ""} onClick={() => setTab("now")}>Agora{urgent ? ` · ${urgent}` : ""}</button>
-          <button className={tab === "tables" ? "on" : ""} onClick={() => setTab("tables")}>Mesas</button>
+        <nav className="rg-seg hide-on-phone" style={{ gridTemplateColumns: "1fr 1fr" }} aria-label="Seções">
+          <button className={tab === "now" ? "on" : ""} onClick={() => setTab("now")} data-tour="now">Agora{urgent ? ` · ${urgent}` : ""}</button>
+          <button className={tab === "tables" ? "on" : ""} onClick={() => setTab("tables")} data-tour="tables">Mesas</button>
         </nav>
 
         {!data ? <p className="rg-empty">Carregando…</p> : tab === "now" ? (
@@ -192,6 +205,14 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
           </>
         )}
       </div>
+
+      {/* celular: pestañas abajo, como una app */}
+      <nav className="tabbar" aria-label="Seções">
+        <button className={`tabbar-i${tab === "now" ? " on" : ""}`} onClick={() => setTab("now")} data-tour="now"><Icon name="bell" /><span>Agora</span>{urgent > 0 && <em className="tabbar-badge">{urgent}</em>}</button>
+        <button className={`tabbar-i${tab === "tables" ? " on" : ""}`} onClick={() => setTab("tables")} data-tour="tables"><Icon name="table" /><span>Mesas</span></button>
+        <button className="tabbar-i" onClick={() => setTour(true)} data-tour="help"><Icon name="help" /><span>Ajuda</span></button>
+      </nav>
+      <Tour steps={STEPS} scope="garcom" user={me.id} open={tour} onClose={closeTour} />
 
       {open && <TableSheet tableId={open} role={me.role} rt={rt} toast={toast.show} onClose={() => { setOpen(null); reload(); }} />}
       {toast.node}

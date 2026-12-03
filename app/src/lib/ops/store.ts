@@ -47,8 +47,9 @@ const DEFAULTS: Partial<Record<TableName, () => Row>> = {
   payments: () => ({ service_fee_cents: 0, created_by: null, created_at: new Date().toISOString() }),
   push_subscriptions: () => ({ created_at: new Date().toISOString() }),
   members: () => ({ name: "", email: "", on_shift: false, last_assigned_at: null }),
+  access_links: () => ({ used_at: null, created_at: new Date().toISOString() }),
 };
-const HAS_ID: TableName[] = ["sectors", "stations", "dining_tables", "table_sessions", "tabs", "orders", "order_items", "service_calls", "payments", "push_subscriptions", "categories", "products", "restaurants"];
+const HAS_ID: TableName[] = ["sectors", "stations", "dining_tables", "table_sessions", "tabs", "orders", "order_items", "service_calls", "payments", "push_subscriptions", "categories", "products", "restaurants", "access_links"];
 
 function matches(row: Row, q: Query = {}) {
   for (const [k, v] of Object.entries(q.match ?? {})) if ((row[k] ?? null) !== v) return false;
@@ -163,6 +164,32 @@ export async function deleteStaffUserIfOrphan(userId: string) {
     return;
   }
   await admin().auth.admin.deleteUser(userId);
+}
+
+/** usuario por e-mail (para "Esqueci minha senha"); null si no existe */
+export async function findUserByEmail(email: string): Promise<{ id: string; email: string } | null> {
+  const e = email.trim().toLowerCase();
+  if (!e) return null;
+  if (DEMO_MODE) {
+    const u = (await load()).users.find((x) => x.email.toLowerCase() === e);
+    return u ? { id: u.id, email: u.email } : null;
+  }
+  const m = (await store.list<{ user_id: string; email: string }>("members", { match: { email: e }, limit: 1 }))[0];
+  if (m) return { id: m.user_id, email: e };
+  for (let page = 1; page <= 20; page++) {
+    const { data } = await admin().auth.admin.listUsers({ page, perPage: 1000 });
+    const u = data.users.find((x) => x.email?.toLowerCase() === e);
+    if (u) return { id: u.id, email: e };
+    if (data.users.length < 1000) break;
+  }
+  return null;
+}
+
+/** e-mail de un usuario por id */
+export async function userEmail(userId: string): Promise<string | null> {
+  if (DEMO_MODE) return (await load()).users.find((x) => x.id === userId)?.email ?? null;
+  const { data } = await admin().auth.admin.getUserById(userId);
+  return data.user?.email ?? null;
 }
 
 export async function setStaffPassword(userId: string, password: string) {

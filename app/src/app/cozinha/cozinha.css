@@ -40,3 +40,14 @@
 .kds-i.st-ready .kds-n { text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }
 .kds-t footer { display: flex; gap: 8px; }
 .kds-t footer .rg-btn { padding: 13px; font-size: 15.5px; }
+
+/* celular: encabezado en una línea (estaciones deslizables abajo) y una columna por vez */
+@media (max-width: 959px) {
+  .kds-h { flex-wrap: wrap; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; position: sticky; top: 0; z-index: 10; }
+  .kds-title { flex: 1; min-width: 0; margin-right: 0; }
+  .kds-title b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kds-stations { order: 5; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .kds-col { display: none; overflow: visible; }
+  .kds-col.on { display: flex; }
+  .kds-col > h2 { display: none; }
+}

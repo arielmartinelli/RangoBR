@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       case "station_rename": await ops.renameStation(ctx, s(b.id), s(b.name)); break;
       case "station_delete": await ops.deleteStation(ctx, s(b.id)); break;
       case "category_station": await ops.setCategoryStation(ctx, s(b.category_id), s(b.station_id) || null); break;
-      case "staff_add": await ops.addStaff(ctx, { name: s(b.name), email: s(b.email), password: s(b.password), role: s(b.role) as Role, sectors: strs(b.sectors) }); break;
+      case "staff_add": await ops.addStaff(ctx, { name: s(b.name), email: s(b.email), password: s(b.password), username: s(b.username), pin: s(b.pin), role: s(b.role) as Role, sectors: strs(b.sectors) }); break;
       case "staff_update": await ops.updateStaff(ctx, s(b.user_id), { ...(b.name !== undefined ? { name: s(b.name) } : {}), ...(b.role !== undefined ? { role: s(b.role) as Role } : {}), ...(b.password ? { password: s(b.password) } : {}) }); break;
       case "staff_sectors": await ops.setStaffSectors(ctx, s(b.user_id), strs(b.sectors)); break;
       case "staff_remove": await ops.removeStaff(ctx, s(b.user_id)); break;

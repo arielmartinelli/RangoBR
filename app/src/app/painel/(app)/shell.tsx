@@ -2,22 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { LogoMark } from "@/components/logo";
+import { useCollapsed } from "@/components/side-state";
+import { Tour, type TourStep } from "@/components/tour";
+import "@/components/tabbar.css";
 import { RANGO_CONTACT_URL, type AccessState } from "@/lib/billing";
-import { logout } from "../login/actions";
 import { selectRestaurant } from "./actions";
 import { Icon, type IconName } from "./icons";
 
-type NavItem = { href: string; icon: IconName; label: string; garcom?: boolean; cashier?: boolean };
+type NavItem = { href: string; icon: IconName; label: string; short?: string; garcom?: boolean; cashier?: boolean };
 const ALL_NAV: NavItem[] = [
-  { href: "/painel", icon: "grid", label: "Visão geral" },
+  { href: "/painel", icon: "grid", label: "Visão geral", short: "Início" },
   { href: "/painel/salao", icon: "table", label: "Salão", garcom: true, cashier: true },
   { href: "/painel/cardapio", icon: "menu", label: "Cardápio" },
-  { href: "/painel/mesas", icon: "qr", label: "Mesas e QR", garcom: true },
-  { href: "/painel/equipe", icon: "users", label: "Equipe e cozinha", garcom: true },
-  { href: "/painel/links", icon: "link", label: "Links e Wi-Fi" },
+  { href: "/painel/mesas", icon: "qr", label: "Mesas e QR", short: "Mesas", garcom: true },
+  { href: "/painel/equipe", icon: "users", label: "Equipe e cozinha", short: "Equipe", garcom: true },
+  { href: "/painel/links", icon: "link", label: "Links e Wi-Fi", short: "Links" },
   { href: "/painel/aparencia", icon: "palette", label: "Aparência" },
   { href: "/painel/qr", icon: "qr", label: "QR do local" },
+];
+
+/** el tutorial del painel: los pasos de secciones que esta persona no ve se saltean solos */
+const STEPS: TourStep[] = [
+  { title: "Bem-vindo ao Rango!", body: "Em 1 minuto te mostro onde fica cada coisa. Dá para rever este tutorial quando quiser." },
+  { target: '[data-tour="/painel"]', title: "Visão geral", body: "Escaneios do QR, cliques nas avaliações e a lista do que ainda falta configurar." },
+  { target: '[data-tour="/painel/salao"]', title: "Salão", body: "As mesas em tempo real: pedidos, chamados do garçom, conta e pagamentos." },
+  { target: '[data-tour="/painel/cardapio"]', title: "Cardápio", body: "Categorias, pratos, fotos e preços. Acabou um prato? Marque como esgotado com um toque." },
+  { target: '[data-tour="/painel/mesas"]', title: "Mesas e QR", body: "Crie as mesas e imprima um QR para cada uma. O cliente pede e chama o garçom direto da mesa." },
+  { target: '[data-tour="/painel/equipe"]', title: "Equipe e cozinha", body: "Cadastre garçons, cozinha e recepção. Cada um entra com usuário e PIN e vê só a sua tela." },
+  { target: '[data-tour="/painel/links"]', title: "Links e Wi-Fi", body: "Instagram, senha do Wi-Fi e o link de avaliação do Google que o cliente vê." },
+  { target: '[data-tour="/painel/aparencia"]', title: "Aparência", body: "Escolha o estilo da sua página. A mudança aparece na hora." },
+  { target: '[data-tour="/painel/qr"]', title: "QR do local", body: "Baixe o QR e as plaquinhas prontas para imprimir." },
+  { target: '[data-tour="cozinha"]', title: "Tela da cozinha", body: "Abra num tablet ou TV na cozinha: os pedidos chegam na hora, separados por cozinha e bar." },
+  { target: '[data-tour="collapse"]', title: "Mais espaço", body: "Recolha a barra para ficar só com os ícones. Toque de novo para abrir." },
+  { target: '[data-tour="help"]', title: "Sempre aqui", body: "Este tutorial fica em \"Como funciona\". Abra de novo quando quiser." },
 ];
 
 type Props = {
@@ -27,21 +46,30 @@ type Props = {
   access: AccessState;
   daysLeft: number | null;
   email: string;
+  userId: string;
   isAdmin: boolean;
   role: string;
   children: ReactNode;
 };
 
-export function PanelShell({ restaurant, restaurants, access, daysLeft, email, isAdmin, role, children }: Props) {
+export function PanelShell({ restaurant, restaurants, access, daysLeft, email, userId, isAdmin, role, children }: Props) {
+  const [collapsed, toggleCollapsed] = useCollapsed();
+  const [tour, setTour] = useState(false);
   const paused = access === "expired" || access === "past_due" || access === "canceled";
   const garcom = restaurant.plan === "garcom";
   // el caixa solo ve el salão; las secciones del Garçom solo aparecen con ese plan
   const NAV = ALL_NAV.filter((n) => (!n.garcom || garcom) && (role !== "cashier" || n.cashier) && !(garcom && n.href === "/painel/qr"));
+  // en el celular las 4 primeras secciones van en la barra de abajo
+  const TABS = NAV.slice(0, 4);
   const path = usePathname();
   const [drawer, setDrawer] = useState(false);
   const nav = useRef<HTMLElement>(null);
   const ind = useRef<HTMLSpanElement>(null);
   const [, start] = useTransition();
+  // en el celular el tutorial abre el menú lateral para mostrar cada sección
+  const isMobile = () => matchMedia("(max-width: 959px)").matches;
+  const tourPrepare = useCallback(() => { if (isMobile()) setDrawer(true); }, []);
+  const tourClose = useCallback(() => { setTour(false); if (isMobile()) setDrawer(false); }, []);
   const active = NAV.find((n) => (n.href === "/painel" ? path === "/painel" : path.startsWith(n.href))) ?? NAV[0];
 
   // el indicador de la barra lateral se desliza hasta la opción activa
@@ -51,19 +79,24 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, i
     ind.current.style.transform = `translateY(${on.offsetTop}px)`;
     ind.current.style.height = `${on.offsetHeight}px`;
   };
-  useLayoutEffect(moveInd, [path]);
+  useLayoutEffect(moveInd, [path, collapsed]);
   useEffect(() => {
     addEventListener("resize", moveInd);
     return () => removeEventListener("resize", moveInd);
   }, []);
 
   return (
-    <div className={`pn panel-app${drawer ? " drawer" : ""}`}>
+    <div className={`pn panel-app${drawer ? " drawer" : ""}${collapsed ? " collapsed" : ""}`}>
       <aside className="pn-side" aria-label="Menu do painel">
-        <div className="pn-brand">
+        <div className="pn-rango">
+          <span className="pn-rango-mark"><LogoMark size={30} /></span>
+          <span className="pn-rango-word">rango</span>
+          <button className="pn-collapse" data-tour="collapse" onClick={toggleCollapsed} aria-label={collapsed ? "Abrir barra lateral" : "Recolher barra lateral"} title={collapsed ? "Abrir barra" : "Recolher barra"}><Icon name="chevron" /></button>
+          <button className="pn-close" aria-label="Fechar menu" onClick={() => setDrawer(false)}><Icon name="close" /></button>
+        </div>
+        <div className="pn-brand" title={restaurant.name}>
           <span className="pn-logo">{restaurant.initials || restaurant.name.slice(0, 2)}</span>
           <span className="pn-brand-t"><b>{restaurant.name}</b><small>{restaurant.plan === "garcom" ? "Rango Garçom" : "Rango Cardápio"}{access === "trial" ? " · teste" : paused ? " · pausado" : ""}</small></span>
-          <button className="pn-close" aria-label="Fechar menu" onClick={() => setDrawer(false)}><Icon name="close" /></button>
         </div>
 
         {restaurants.length > 1 && (
@@ -78,7 +111,7 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, i
 
         <nav className="pn-nav" ref={nav}>
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={`pn-link${n === active ? " on" : ""}`} onClick={() => setDrawer(false)}>
+            <Link key={n.href} href={n.href} className={`pn-link${n === active ? " on" : ""}`} onClick={() => setDrawer(false)} data-tip={n.label} data-tour={n.href}>
               <span className="pn-ic"><Icon name={n.icon} /></span><span>{n.label}</span>
             </Link>
           ))}
@@ -86,23 +119,37 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, i
         </nav>
 
         <div className="pn-side-foot">
-          {garcom && <a className="pn-link" href="/garcom" target="_blank" rel="noopener"><span className="pn-ic"><Icon name="bell" /></span><span>App do garçom</span></a>}
-          {garcom && role !== "cashier" && <a className="pn-link" href="/cozinha" target="_blank" rel="noopener"><span className="pn-ic"><Icon name="flame" /></span><span>Tela da cozinha</span></a>}
-          <a className="pn-link" href={`/${restaurant.slug}`} target="_blank" rel="noopener"><span className="pn-ic"><Icon name="ext" /></span><span>Ver página do cliente</span></a>
+          {garcom && role !== "cashier" && <a className="pn-link" href="/garcom" target="_blank" rel="noopener" data-tip="App do garçom"><span className="pn-ic"><Icon name="bell" /></span><span>App do garçom</span></a>}
+          {garcom && <a className="pn-link" href="/cozinha" target="_blank" rel="noopener" data-tip="Tela da cozinha" data-tour="cozinha"><span className="pn-ic"><Icon name="flame" /></span><span>Tela da cozinha</span></a>}
+          <a className="pn-link" href={`/${restaurant.slug}`} target="_blank" rel="noopener" data-tip="Página do cliente"><span className="pn-ic"><Icon name="ext" /></span><span>Ver página do cliente</span></a>
           {/* <a> y no <Link>: carga completa para no arrastrar los estilos del tema al superadmin */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          {isAdmin && <a className="pn-link" href="/admin"><span className="pn-ic"><Icon name="grid" /></span><span>Superadmin</span></a>}
-          <form action={logout}>
-            <button className="pn-link" type="submit"><span className="pn-ic"><Icon name="out" /></span><span>Sair</span></button>
+          {isAdmin && <a className="pn-link" href="/admin" data-tip="Superadmin"><span className="pn-ic"><Icon name="grid" /></span><span>Superadmin</span></a>}
+          <button className="pn-link pn-help-btn" type="button" data-tip="Como funciona" data-tour="help" onClick={() => setTour(true)}><span className="pn-ic"><Icon name="help" /></span><span>Como funciona</span></button>
+          <form action="/painel/sair" method="post">
+            <button className="pn-link" type="submit" data-tip="Sair"><span className="pn-ic"><Icon name="out" /></span><span>Sair</span></button>
           </form>
           <small className="pn-email">{email}</small>
         </div>
       </aside>
       <div className="pn-scrim" onClick={() => setDrawer(false)} />
+      <Tour steps={STEPS} scope="painel" user={userId} open={tour}
+        prepare={tourPrepare} onClose={tourClose} />
 
-      <main className="pn-main">
+      {/* celular: pestañas abajo como una app; "Mais" abre el resto del menú */}
+      <nav className="tabbar" aria-label="Seções">
+        {TABS.map((n) => (
+          <Link key={n.href} href={n.href} className={`tabbar-i${n === active ? " on" : ""}`} aria-current={n === active ? "page" : undefined}>
+            <Icon name={n.icon} /><span>{n.short ?? n.label}</span>
+          </Link>
+        ))}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa: la cocina no usa el tema */}
+        {garcom && role === "cashier" && <a className="tabbar-i" href="/cozinha"><Icon name="flame" /><span>Cozinha</span></a>}
+        <button type="button" className={`tabbar-i${drawer ? " on" : ""}`} onClick={() => setDrawer(true)}><Icon name="burger" /><span>Mais</span></button>
+      </nav>
+
+      <main className="pn-main has-tabbar">
         <header className="pn-top">
-          <button className="pn-burger" aria-label="Abrir menu" onClick={() => setDrawer(true)}><Icon name="burger" /></button>
           <div className="pn-top-t"><small>{restaurant.name}</small><h1 className="pn-title">{active.label}</h1></div>
           <a className={`pn-live${paused ? " off" : ""}`} href={`/${restaurant.slug}`} target="_blank" rel="noopener"><i />{paused ? "Pausado" : "No ar"}</a>
         </header>
