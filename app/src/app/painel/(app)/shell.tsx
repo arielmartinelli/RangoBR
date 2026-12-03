@@ -1,6 +1,7 @@
 "use client";
 
 import { LangPicker, useT } from "@/components/lang";
+import { ModePicker } from "@/components/mode";
 import { EnterReveal } from "@/components/enter-reveal";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -133,6 +134,7 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, u
             <button className="pn-link" type="submit" data-tip={t("Sair")}><span className="pn-ic"><Icon name="out" /></span><span>{t("Sair")}</span></button>
           </form>
           <LangPicker className="pn-lang block" />
+          <ModePicker className="pn-lang block" />
           <small className="pn-email">{email}</small>
         </div>
       </aside>

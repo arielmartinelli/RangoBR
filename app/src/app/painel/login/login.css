@@ -2,3 +2,4 @@
 .lg-stage { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; }
 /* mismo crema liso que la pantalla de destino (EnterReveal), así el corte no se nota */
 .lg-veil { position: absolute; inset: 0; background: #FBF6EE; opacity: 0; }
+html[data-mode="dark"] .lg-veil { background: #141110; }

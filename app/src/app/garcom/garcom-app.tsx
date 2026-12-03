@@ -1,6 +1,7 @@
 "use client";
 
 import { LangPicker, useT } from "@/components/lang";
+import { ModePicker } from "@/components/mode";
 import { EnterReveal } from "@/components/enter-reveal";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Tour, type TourStep } from "@/components/tour";
@@ -141,6 +142,7 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
           {onShift ? t("Em turno") : t("Fora")}
         </label>
         <LangPicker compact className="hide-on-phone" />
+        <ModePicker compact className="hide-on-phone compact-ic" />
         <form action="/painel/sair" method="post" className="hide-on-phone"><button className="rg-x" aria-label={t("Sair")} title={t("Sair")}><Icon name="out" /></button></form>
       </header>
 
@@ -256,6 +258,7 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
             <div className="rg-sheet-b">
               <button className="rg-btn ghost wide" onClick={() => { setMore(false); setTour(true); }}><Icon name="help" />{t("Como funciona")}</button>
               <div className="rg-block"><h4>{t("Idioma")}</h4><LangPicker className="block" /></div>
+              <div className="rg-block"><h4>{t("Aparência da tela")}</h4><ModePicker className="block" /></div>
               <form action="/painel/sair" method="post"><button className="rg-btn ghost wide"><Icon name="out" />{t("Sair")}</button></form>
             </div>
           </div>

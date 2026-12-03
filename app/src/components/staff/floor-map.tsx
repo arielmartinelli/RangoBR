@@ -39,7 +39,17 @@ export function Legend() {
   );
 }
 
-/** mapa de mesas agrupado por praça, con el color del estado de cada una */
+/** orden "por situación": primero lo que pide atención, al final las libres */
+const BY_STATE: { state: FloorTable["state"]; name: string }[] = [
+  { state: "call", name: "Chamando o garçom" },
+  { state: "bill", name: "Pediram a conta" },
+  { state: "ready", name: "Prato pronto para levar" },
+  { state: "busy", name: "Ocupadas, em atendimento" },
+  { state: "free", name: "Livres" },
+];
+const VIEW_KEY = "rango_floor_view";
+
+/** mapa de mesas: por situación (llamando, cuenta, listo, ocupada, libre) o por praça */
 export function FloorMap({ tables, sectors, now, me, onOpen }: { tables: FloorTable[]; sectors: Sector[]; now: number; me?: string; onOpen: (id: string) => void }) {
   const t = useT();
   const [seen, setSeen] = useState<Record<string, string>>(readSeen);
@@ -56,17 +66,26 @@ export function FloorMap({ tables, sectors, now, me, onOpen }: { tables: FloorTa
     }
     onOpen(tb.id);
   };
-  const groups = [...sectors.map((s) => ({ id: s.id, name: s.name })), { id: "", name: sectors.length ? t("Sem praça") : t("Mesas") }]
-    .map((g) => ({ ...g, tables: tables.filter((t) => (t.sector_id ?? "") === g.id) }))
-    .filter((g) => g.tables.length);
+  const [view, setView] = useState<"state" | "sector">(() => { try { return localStorage.getItem(VIEW_KEY) === "sector" ? "sector" : "state"; } catch { return "state"; } });
+  const pickView = (v: "state" | "sector") => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* sin almacenamiento */ } };
+  const sectorName = (id: string | null) => sectors.find((s) => s.id === id)?.name;
+  const groups = view === "state"
+    ? BY_STATE.map((g) => ({ id: g.state, name: t(g.name), state: g.state, tables: tables.filter((tb) => tb.state === g.state) })).filter((g) => g.tables.length)
+    : [...sectors.map((s) => ({ id: s.id, name: s.name })), { id: "", name: sectors.length ? t("Sem praça") : t("Mesas") }]
+      .map((g) => ({ ...g, state: null, tables: tables.filter((tb) => (tb.sector_id ?? "") === g.id) }))
+      .filter((g) => g.tables.length);
   if (!tables.length) return <p className="rg-empty">{t("Nenhuma mesa cadastrada ainda. O dono cadastra em Painel → Mesas e QR.")}</p>;
   return (
     <>
+      <div className="rg-cats rg-floor-view" role="tablist" aria-label={t("Organizar mesas")}>
+        <button role="tab" aria-selected={view === "state"} className={view === "state" ? "on" : ""} onClick={() => pickView("state")}>{t("Por situação")}</button>
+        <button role="tab" aria-selected={view === "sector"} className={view === "sector" ? "on" : ""} onClick={() => pickView("sector")}>{t("Por praça")}</button>
+      </div>
       {groups.map((g) => {
         const busy = g.tables.filter((t) => t.state !== "free").length;
         return (
-          <section key={g.id || "none"} className="rg-sector">
-            <h3>{g.name} <small>{t("{a} de {b} ocupadas", { a: busy, b: g.tables.length })}</small></h3>
+          <section key={g.id || "none"} className={`rg-sector${g.state ? ` rg-by-state rg-${g.state}` : ""}`}>
+            <h3>{g.state && <i className="rg-dot" />}{g.name} <small>{g.state ? (g.tables.length === 1 ? t("1 mesa") : t("{n} mesas", { n: g.tables.length })) : t("{a} de {b} ocupadas", { a: busy, b: g.tables.length })}</small></h3>
             <div className="rg-tables">
               {g.tables.map((tb) => {
                 const flag = FLAG[tb.state], fresh = isNew(tb);
@@ -77,6 +96,7 @@ export function FloorMap({ tables, sectors, now, me, onOpen }: { tables: FloorTa
                     {flag && <span className="rg-t-flag" title={t(flag.text)}><Icon name={flag.icon} /><span>{t(flag.text)}</span></span>}
                   </span>
                   {fresh && <span className="rg-t-new" title={tb.last_order!.summary}>{t("Pedido novo")} · {since(tb.last_order!.at, now)}</span>}
+                  {view === "state" && sectorName(tb.sector_id) && <small className="rg-t-sector">{sectorName(tb.sector_id)}</small>}
                   {tb.state === "free" ? <small>{t("Livre")}</small> : (
                     <>
                       <span className="rg-t-total">{fmt(tb.total_cents)}</span>

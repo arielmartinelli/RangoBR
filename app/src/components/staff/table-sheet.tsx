@@ -159,7 +159,9 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
           <footer className="rg-sheet-f">
             <button className="rg-btn ghost" disabled={busy} onClick={() => setMode("order")}><Icon name="plus" />{t("Pedido")}</button>
             {d.session && d.tabs.length > 0 && due > 0 && <button className="rg-btn ghost" disabled={busy} onClick={() => setMode("pay")}><Icon name="cash" />{t("Pagamento")}</button>}
-            {d.session && <button className="rg-btn" disabled={busy} onClick={closeTable}><Icon name="check" />{t("Fechar mesa")}</button>}
+            {d.session && (boss
+              ? <button className="rg-btn" disabled={busy} onClick={closeTable}><Icon name="check" />{t("Fechar mesa")}</button>
+              : <small className="rg-close-note">{t("Quem fecha a mesa é o caixa ou a gerência.")}</small>)}
           </footer>
         )}
       </div>

@@ -152,6 +152,7 @@
     <footer class="home-foot">
       <a class="staff-link" href="${esc(cfg.staffUrl || "/painel")}">${ICONS.lock}<span>Área do restaurante</span></a>
       <span class="made">feito com <b>Rango</b></span>
+      <button type="button" class="mode-btn" aria-label="Modo claro ou escuro" title="Modo claro ou escuro">${s('<path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/>')}${s('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>')}</button>
     </footer>
   </section>
 
@@ -212,7 +213,12 @@
       <div class="sheet-grip"></div>
       <h3>Seu pedido <small>${rest.table ? "Mesa " + esc(rest.table) : ""}</small></h3>
       <div class="sheet-items"></div>
-      <label class="tab-name"><span>Comanda de</span><input placeholder="Seu nome"></label>
+      <div class="tab-box">
+        <span class="tab-title">Comanda</span>
+        <div class="tab-pick" role="radiogroup" aria-label="Comanda" hidden></div>
+        <label class="tab-name"><span>Nome da nova comanda</span><input placeholder="Seu nome, ou “Ana e Bruno”"></label>
+        <small class="tab-help">Vão dividir a conta? Cada pessoa ou casal abre a sua comanda, e a conta sai separada.</small>
+      </div>
       <div class="sheet-total"><span>Total</span><b>R$ 0,00</b></div>
       <button class="btn-main send-btn">Enviar para a cozinha</button>
     </div>
@@ -295,7 +301,25 @@
   R.go = go;
 
   function clearTimers() { state.timers.forEach(clearTimeout); state.timers = []; }
-  function openSheet(open) { app.classList.toggle("sheet-open", open); }
+  function openSheet(open) { if (open) renderTabPick(); app.classList.toggle("sheet-open", open); }
+
+  /* comandas de la mesa: botones con las que ya existen + "Nova comanda" */
+  const sameName = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+  function tableTabs() { return state.guest ? [...new Set(state.guest.items.map((i) => i.tab))] : []; }
+  function renderTabPick() {
+    const box = $(".tab-pick", app);
+    if (!box) return;
+    const names = tableTabs(), mine = myTab();
+    // primera vez: la comanda que usó este celular, si sigue en la mesa; si no, una nueva
+    if (state.tabSel === undefined || (state.tabSel && !names.some((n) => sameName(n, state.tabSel)))) state.tabSel = names.find((n) => sameName(n, mine)) || "";
+    box.innerHTML = names.map((n) => {
+      const on = sameName(n, state.tabSel);
+      return `<button type="button" class="tab-chip${on ? " on" : ""}" role="radio" aria-checked="${on}" data-tabsel="${esc(n)}">${esc(n)}${sameName(n, mine) ? " <em>você</em>" : ""}</button>`;
+    }).join("") + `<button type="button" class="tab-chip new${state.tabSel ? "" : " on"}" role="radio" aria-checked="${!state.tabSel}" data-tabsel="">+ Nova comanda</button>`;
+    box.hidden = !names.length;
+    $(".tab-name", app).hidden = Boolean(state.tabSel);
+    $(".tab-name span", app).textContent = names.length ? "Nome da nova comanda" : "Comanda de";
+  }
 
   /* ---------------- acciones (pedido y garçom: plan Garçom) ---------------- */
   function cartTarget() {
@@ -345,7 +369,7 @@
   async function sendOrder() {
     if (!cartCount() || state.busy || state.navigating || state.sending) return;
     const input = $(".tab-name input", app);
-    const name = input.value.replace(/\s+/g, " ").trim().slice(0, 30);
+    const name = (state.tabSel || input.value).replace(/\s+/g, " ").trim().slice(0, 30);
     try { if (name) localStorage.setItem(TAB_KEY(), name); } catch (e) {}
     const items = Object.entries(state.cart).filter(([, q]) => q > 0).map(([id, q]) => ({ product_id: id, qty: q, notes: state.notes[id] || "" }));
     const btn = $(".send-btn", app);
@@ -360,6 +384,7 @@
     await sleep(320);
     await runFx(() => fx.orderSent({ name: res.tab, count, total }));
     state.cart = {}; state.notes = {};
+    state.tabSel = res.tab; input.value = "";
     renderCart();
     if (res.state) state.guest = res.state;
     await go("status");
@@ -405,6 +430,7 @@
       fresh.forEach((i) => (state.readySeen[i.id] = 1));
       if (prev && fresh.length) { R.toast(fresh.length === 1 ? `${fresh[0].name} está pronto!` : "Seu pedido está pronto!"); R.vibrate([20, 60, 20]); }
       renderGuest();
+      if (app.classList.contains("sheet-open")) renderTabPick();
     } catch (e) { /* sin conexión: se reintenta en el próximo ciclo */ }
   }
   function startPoll() { stopPoll(); state.poll = setInterval(() => { if (!document.hidden) refresh(); }, 5000); }
@@ -434,7 +460,9 @@
       ? tabs.map((t) => {
         const its = g.items.filter((i) => i.tab === t);
         const sub = its.reduce((a, i) => a + i.qty * i.unit_price_cents, 0);
-        return `<div class="bill-tab${isMe(t) ? " me" : ""}"><h4><span>${esc(t)}${isMe(t) ? " <em>você</em>" : ""}</span><b>${fmt(sub)}</b></h4>${its.map(itemRow).join("")}</div>`;
+        const pctT = g.service_fee_pct || 0;
+        const withFee = pctT ? `<div class="bill-tab-fee"><span>Com serviço (${pctT}%)</span><b>${fmt(sub + Math.round((sub * pctT) / 100))}</b></div>` : "";
+        return `<div class="bill-tab${isMe(t) ? " me" : ""}"><h4><span>${esc(t)}${isMe(t) ? " <em>você</em>" : ""}</span><b>${fmt(sub)}</b></h4>${its.map(itemRow).join("")}${withFee}</div>`;
       }).join("")
       : `<p class="bill-empty">Nada pedido nesta mesa ainda.</p>`;
     const pct = g.service_fee_pct || 0, fee = Math.round((g.subtotal_cents * pct) / 100);
@@ -451,6 +479,14 @@
   function bind() {
     app.addEventListener("click", (e) => {
       const t = e.target.closest("button, .sheet-back");
+      // claro / oscuro: lo guarda en el celular (igual que el painel)
+      if (t && t.classList.contains("mode-btn")) {
+        const dark = document.documentElement.getAttribute("data-mode") !== "dark";
+        try { localStorage.setItem("rango_mode", dark ? "dark" : "light"); } catch (er) {}
+        if (window.__rangoMode) window.__rangoMode();
+        R.vibrate(8);
+        return;
+      }
       if (!t || state.busy) return;
       if (t.dataset.go) { if (!state.navigating) go(t.dataset.go); return; }
       if (t.dataset.cat) {
@@ -464,6 +500,11 @@
       if (t.classList.contains("cart-btn")) { if (cartCount()) openSheet(true); return; }
       if (t.classList.contains("sheet-back")) { openSheet(false); return; }
       if (t.classList.contains("send-btn")) { sendOrder(); return; }
+      if (t.dataset.tabsel !== undefined) {
+        state.tabSel = t.dataset.tabsel; R.vibrate(8); renderTabPick();
+        if (!state.tabSel) $(".tab-name input", app).focus();
+        return;
+      }
       if (t.classList.contains("link-waiter")) { callWaiter(); return; }
       if (t.classList.contains("bill-btn")) { requestBill(); return; }
       if (t.dataset.pay) { state.pay = t.dataset.pay; $(".pay-opt", app).forEach((b) => { b.classList.toggle("on", b === t); b.setAttribute("aria-checked", String(b === t)); }); return; }

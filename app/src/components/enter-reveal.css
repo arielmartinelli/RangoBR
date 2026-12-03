@@ -12,4 +12,5 @@
 /* entrada: fondo crema con un agujero que crece desde la campana */
 .er-stage { position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; }
 .er-hole { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 160vmax #FBF6EE; }
+html[data-mode="dark"] .er-hole { box-shadow: 0 0 0 160vmax #141110; }
 .er-center { position: absolute; inset: 0; display: grid; place-items: center; }

@@ -168,3 +168,23 @@ body { font-family: "Barlow", system-ui, sans-serif; }
 .fx-cap .cap { position: absolute; left: 50%; top: 42%; width: 130px; height: 130px; margin: -65px 0 0 -65px; z-index: 2; }
 .fx-cap .foam { position: absolute; left: -10%; right: -10%; bottom: 0; height: 115%; background: linear-gradient(#FFF6E3 0 8%, #FFC872 14%, #E8A33D 60%, #B86E1E); border-radius: 50% 50% 0 0 / 30px 30px 0 0; transform: translateY(100%); }
 .fx-cap .foam i { position: absolute; border-radius: 50%; background: rgba(255,255,255,.55); }
+
+/* ---------- modo claro: madrugada al amanecer ---------- */
+:root[data-mode="light"] {
+  --accent: #D98A1E; --on-accent: #1A120A; --surface: #FFFAF1; --border: #E4D6BF;
+  --bg: #F4ECDF; --ink: #2A1D12; --muted: #7A6A58; --amber: #D98A1E; --amber-l: #9A5A10; --copper: #9A5630; --card: #FFFAF1; --line: #E4D6BF;
+  --page: #E9DECB;
+}
+:root[data-mode="light"] .device { background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); }
+:root[data-mode="light"] .r-name { text-shadow: none; }
+:root[data-mode="light"] .link:active { background: #F3E6D0; }
+:root[data-mode="light"] .link .ic, :root[data-mode="light"] .wifi-top .ic, :root[data-mode="light"] .qty button { background: #F3E6D0; color: #9A5A10; }
+:root[data-mode="light"] .m-head, :root[data-mode="light"] .chips { background: rgba(244,236,223,.92); }
+:root[data-mode="light"] .m-waiter { color: #9A5A10; }
+:root[data-mode="light"] .sheet { background: #FFFAF1; }
+:root[data-mode="light"] .sheet-back { background: rgba(42,29,18,.4); }
+:root[data-mode="light"] .tab-name input, :root[data-mode="light"] .auth-card input { background: #FFFFFF; }
+:root[data-mode="light"] .auth-card { box-shadow: 0 30px 60px rgba(42,29,18,.15); }
+:root[data-mode="light"] .auth-err { color: #C2452D; }
+:root[data-mode="light"] .sw i { background: #DCCDB5; }
+:root[data-mode="light"] .cart-count { color: #FFFAF1; }

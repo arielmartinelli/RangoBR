@@ -2,14 +2,32 @@
 
 /* Marca Rango (landing, login, superadmin). La página del restaurante y el painel usan el tema del local. */
 @theme inline {
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+/* colores de marca como variables (sin inline) para que el modo oscuro los pueda cambiar */
+@theme {
   --color-brand: #E8572A;
   --color-brand-dark: #B83F17;
   --color-ink: #1C1714;
   --color-cream: #FBF6EE;
   --color-sand: #EFE6D8;
-  --font-sans: var(--font-body);
-  --font-display: var(--font-display);
 }
+
+/* modo oscuro de las pantallas de Rango (login, acceso, superadmin, avisos). La landing queda clara. */
+html[data-mode="dark"] { --color-ink: #F3ECE2; --color-cream: #141110; --color-sand: #241F1B; --color-brand-dark: #F08A62; }
+html[data-mode="dark"] body { background: #141110; color: #F3ECE2; }
+html[data-mode="dark"] .bg-white { background-color: #1E1A17; }
+html[data-mode="dark"] .bg-amber-50, html[data-mode="dark"] .bg-amber-100 { background-color: rgba(232,163,61,.14); }
+html[data-mode="dark"] .bg-green-50, html[data-mode="dark"] .bg-green-100 { background-color: rgba(47,158,91,.15); }
+html[data-mode="dark"] .bg-red-50, html[data-mode="dark"] .bg-red-100 { background-color: rgba(229,72,77,.15); }
+html[data-mode="dark"] .text-amber-900 { color: #F2C47A; }
+html[data-mode="dark"] .text-green-900, html[data-mode="dark"] .text-green-800 { color: #7FD6A2; }
+html[data-mode="dark"] .text-green-900\/80 { color: rgba(127,214,162,.8); }
+html[data-mode="dark"] .text-red-700, html[data-mode="dark"] .text-red-800 { color: #FF8A80; }
+html[data-mode="dark"] .ring-black\/5, html[data-mode="dark"] .ring-black\/10, html[data-mode="dark"] .border-black\/10 { --tw-ring-color: rgba(255,255,255,.1); border-color: rgba(255,255,255,.1); }
+html[data-mode="dark"] .bg-black\/5, html[data-mode="dark"] .bg-black\/10 { background-color: rgba(255,255,255,.07); }
+html[data-mode="dark"] .landing { --color-ink: #1C1714; --color-cream: #FBF6EE; --color-sand: #EFE6D8; --color-brand-dark: #B83F17; color-scheme: light; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
@@ -20,3 +38,4 @@
 .demo-back small { padding: 3px 6px; border-radius: 99px; background: #E8572A; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .demo-back:hover { background: #1C1714; }
 #app[data-screen="home"] ~ .demo-back { display: inline-flex; }
+html[data-mode="dark"] .bg-ink.text-white { color: #141110; }

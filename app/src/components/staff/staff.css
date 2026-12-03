@@ -8,8 +8,12 @@
   --accent: #E8572A; --on-accent: #FFFFFF; --radius: 14px; --font-head: var(--font-display, system-ui); --head-weight: 800;
   min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-body);
 }
-.rg-app.rg-dark {
+/* modo oscuro (elegido o del aparato); la cocina es oscura salvo que la persona elija "Claro" */
+html[data-mode="dark"] .rg-app, .rg-app.rg-dark {
   --bg: #121110; --surface: #1C1A18; --ink: #F1EAE0; --muted: #A2978A; --border: rgba(255,255,255,.1);
+}
+html[data-mode-pref="light"] .rg-app.rg-dark {
+  --bg: #F4EEE4; --surface: #FFFFFF; --ink: #1C1714; --muted: #6E655C; --border: rgba(28,23,20,.12);
 }
 .rg-app button, .rg-sheet button, .rg-salao button { font: inherit; color: inherit; cursor: pointer; }
 .rg-app button:disabled, .rg-sheet button:disabled, .rg-salao button:disabled { opacity: .5; cursor: default; }
@@ -164,3 +168,12 @@
 .rg-t.fresh { box-shadow: inset 0 4px 0 var(--st), 0 0 0 3px color-mix(in srgb, #E8572A 45%, transparent); }
 @keyframes rg-new { 50% { opacity: .72; } }
 @media (prefers-reduced-motion: reduce) { .rg-t-new { animation: none; } }
+
+/* mapa por situación: cada grupo con su punto de color, nombre y cuántas mesas */
+.rg-floor-view { margin-bottom: -4px; }
+.rg-by-state h3 { gap: 9px; }
+.rg-by-state h3 .rg-dot { flex: none; align-self: center; width: 12px; height: 12px; border-radius: 4px; background: var(--st); }
+.rg-by-state.rg-free h3 .rg-dot { border: 1.5px dashed var(--muted); }
+.rg-by-state.rg-call h3, .rg-by-state.rg-bill h3 { color: var(--st); }
+.rg-t-sector { font-size: 11px !important; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; opacity: .75; }
+.rg-close-note { flex: 1; align-self: center; font-size: 12.5px; line-height: 1.35; color: var(--muted); text-align: right; }

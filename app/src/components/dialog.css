@@ -6,7 +6,7 @@
 @keyframes dlg-fade { from { opacity: 0; } }
 @keyframes dlg-pop { from { opacity: 0; transform: translateY(14px) scale(.94); } }
 .dlg-ic { display: grid; place-items: center; width: 46px; height: 46px; margin: 0 auto 12px; border-radius: 50%; font: 800 22px/1 system-ui, sans-serif; color: var(--accent, #E8572A); background: color-mix(in srgb, var(--accent, #E8572A) 13%, transparent); }
-.dlg-ic.danger { color: #C9362D; background: #FBE4E1; }
+.dlg-ic.danger { color: #C9362D; background: color-mix(in srgb, #C9362D 14%, var(--surface, #fff)); }
 .dlg h3 { margin: 0 0 6px; font-size: 19px; font-weight: 800; line-height: 1.25; }
 .dlg p { margin: 0; font-size: 15.5px; line-height: 1.5; color: color-mix(in srgb, var(--ink, #1C1714) 78%, transparent); }
 .dlg form { text-align: left; }

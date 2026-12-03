@@ -26,3 +26,14 @@
 .tour-dots { min-width: 60px; }
 .tour-btn { white-space: nowrap; font-size: 14px; font-weight: 700; }
 .tour-card { max-height: calc(100dvh - 28px); overflow: auto; }
+/* modo oscuro */
+html[data-mode="dark"] .tour-card { background: #1E1A17; color: #F3ECE2; box-shadow: 0 30px 70px -20px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.08); }
+html[data-mode="dark"] .tour-card p { color: #B9AEA2; }
+html[data-mode="dark"] .tour-count { color: #F08A62; }
+html[data-mode="dark"] .tour-skip { color: #A2978A; }
+html[data-mode="dark"] .tour-skip:hover { color: #F3ECE2; background: #2B2622; }
+html[data-mode="dark"] .tour-dots i { background: #3A332E; }
+html[data-mode="dark"] .tour-dots i.done { background: #8A4A33; }
+html[data-mode="dark"] .tour-dots i.on { background: #E8572A; }
+html[data-mode="dark"] .tour-btn.ghost { background: #2B2622; color: #F3ECE2; }
+html[data-mode="dark"] .tour-btn.ghost:hover { background: #3A332E; }

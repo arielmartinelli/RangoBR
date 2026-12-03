@@ -5,3 +5,5 @@
 .lang-pick button:hover { opacity: 1; }
 .lang-pick.block { display: flex; }
 .lang-pick.block button { flex: 1; justify-content: center; }
+.mode-pick button svg { flex: none; }
+.lang-pick.compact-ic button { padding: 6px 9px; }

@@ -4,10 +4,13 @@
   --border: rgba(28,23,20,.1); --radius: 14px; --font-head: var(--font-display); --head-weight: 800; --head-case: none;
   --page: #FBF6EE;
 }
-.admin-app .pn-logo { background: var(--ink); color: #fff; }
+html[data-mode="dark"] .admin-app {
+  --bg: #141110; --ink: #F3ECE2; --muted: #A2978A; --surface: #1E1A17; --border: rgba(255,255,255,.1); --page: #141110;
+}
+.admin-app .pn-logo { background: var(--ink); color: var(--bg); }
 .admin-app .pn-main { padding-bottom: 60px; }
 .admin-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.admin-stat { padding: 16px 18px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--border); }
+.admin-stat { padding: 16px 18px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
 .admin-stat b { display: block; font: 800 30px/1 var(--font-display); letter-spacing: -.02em; }
 .admin-stat small { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .admin-stat.warn b { color: #B7791F; }

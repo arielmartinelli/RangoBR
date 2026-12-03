@@ -167,3 +167,20 @@ body { font-family: "Bricolage Grotesque", system-ui, sans-serif; }
 .fx-caipi .lbl small { display: block; margin-top: 8px; font-size: 16px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .fx-circle { display: block; }
 .fx-circle i { position: absolute; border-radius: 50%; }
+
+/* ---------- modo oscuro: noche tropical ---------- */
+:root[data-mode="dark"] {
+  --surface: #251D18; --border: rgba(255,240,220,.12);
+  --bg: #17110E; --ink: #FFF1DE; --muted: #BBAA97; --card: #251D18; --acai: #8048B8;
+  --page: #0F0B09;
+}
+:root[data-mode="dark"] .r-tag { color: var(--muted); }
+:root[data-mode="dark"] .copy-btn, :root[data-mode="dark"] .cart-btn, :root[data-mode="dark"] .toast { background: #FFF1DE; color: #17110E; }
+:root[data-mode="dark"] .link, :root[data-mode="dark"] .item { box-shadow: 0 6px 0 rgba(0,0,0,.35); }
+:root[data-mode="dark"] .back { box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+:root[data-mode="dark"] .sheet-grip, :root[data-mode="dark"] .steps li .dot { background: rgba(255,241,222,.18); }
+:root[data-mode="dark"] .sw i { background: #3A2F27; }
+/* sobre mango y lima la letra sigue oscura */
+:root[data-mode="dark"] :is(.link-review, .item:nth-child(4n+4) .add, .item-tag, .cart-ic, .sheet h3 small) { color: #1F1A17; }
+:root[data-mode="dark"] .link-review small { color: rgba(31,26,23,.75) !important; }
+:root[data-mode="dark"] .eyebrow { background: #2E241D; }

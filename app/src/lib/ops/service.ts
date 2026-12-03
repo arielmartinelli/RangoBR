@@ -489,7 +489,8 @@ export async function removePayment(ctx: StaffCtx, paymentId: string) {
 
 /** fecha la mesa: libera la mesa y cierra los llamados pendientes */
 export async function closeSession(ctx: StaffCtx, sessionId: string) {
-  must(ctx, ...FLOOR);
+  // cerrar la mesa es cosa del dueño, la encargada o la caja; el garçom no
+  must(ctx, "owner", "manager", "cashier");
   const rid = ctx.restaurant.id;
   const [s] = await store.list<TableSession>("table_sessions", { match: { id: sessionId, restaurant_id: rid, status: "open" } });
   if (!s) return;

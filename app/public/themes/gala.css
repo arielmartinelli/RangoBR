@@ -193,3 +193,17 @@ body { font-family: "Jost", system-ui, sans-serif; font-weight: 300; }
 .fx-doors .door.l .knob { right: 14px; }
 .fx-doors .door.r .knob { left: 14px; }
 .fx-doors .glow { position: absolute; inset: 0; background: radial-gradient(40% 60% at 50% 50%, rgba(232,211,162,.5), transparent 70%); opacity: 0; }
+
+/* ---------- modo oscuro: gala de noche ---------- */
+:root[data-mode="dark"] {
+  --surface: #1C1813; --border: rgba(201,169,110,.25);
+  --bg: #120F0B; --ink: #F2E9DA; --muted: #A99B85; --card: #1C1813; --line: rgba(201,169,110,.28); --paper: #1C1813; --gold-l: #C9A96E;
+  --page: #0A0806;
+}
+:root[data-mode="dark"] .device { background-image: radial-gradient(120% 60% at 50% 0%, #241E16 0%, transparent 60%); }
+:root[data-mode="dark"] .m-head, :root[data-mode="dark"] .chips { background: rgba(18,15,11,.92); }
+:root[data-mode="dark"] .cart-btn, :root[data-mode="dark"] .toast { background: #0A0806; color: #F2E9DA; }
+:root[data-mode="dark"] .link:active { background: rgba(201,169,110,.1); }
+:root[data-mode="dark"] .sw i { background: #2C261E; }
+:root[data-mode="dark"] .sheet-back { background: rgba(0,0,0,.6); }
+:root[data-mode="dark"] .auth-card { box-shadow: 0 30px 60px rgba(0,0,0,.5); }

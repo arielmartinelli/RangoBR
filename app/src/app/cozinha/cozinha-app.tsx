@@ -1,6 +1,7 @@
 "use client";
 
 import { LangPicker, useT } from "@/components/lang";
+import { ModePicker } from "@/components/mode";
 import { EnterReveal } from "@/components/enter-reveal";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Tour, type TourStep } from "@/components/tour";
@@ -96,6 +97,7 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa: el painel trae el tema del restaurante */}
         {readOnly && <a className="rg-btn sm ghost" href="/painel/salao">{t("Voltar ao salão")}</a>}
         <LangPicker compact className="hide-on-phone" />
+        <ModePicker compact className="hide-on-phone compact-ic" />
         <form action="/painel/sair" method="post" className="hide-on-phone"><button className="rg-x" aria-label={t("Sair")} title={t("Sair")}><Icon name="out" /></button></form>
       </header>
 
@@ -157,6 +159,7 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
             <div className="rg-sheet-b">
               <button className="rg-btn ghost wide" onClick={() => { setMore(false); setTour(true); }}><Icon name="help" />{t("Como funciona")}</button>
               <div className="rg-block"><h4>{t("Idioma")}</h4><LangPicker className="block" /></div>
+              <div className="rg-block"><h4>{t("Aparência da tela")}</h4><ModePicker className="block" /></div>
               <form action="/painel/sair" method="post"><button className="rg-btn ghost wide"><Icon name="out" />{t("Sair")}</button></form>
             </div>
           </div>

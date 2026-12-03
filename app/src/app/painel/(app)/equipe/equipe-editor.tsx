@@ -19,7 +19,7 @@ type Setup = {
 
 const ROLE: Record<Role, string> = { owner: "Dono", manager: "Gerente", waiter: "Garçom", kitchen: "Cozinha / bar", cashier: "Recepção / caixa" };
 const ROLE_HELP: Record<Exclude<Role, "owner">, string> = {
-  waiter: "App do garçom: chamados, pratos prontos, lançar pedidos e fechar mesas. Entra com usuário e senha.",
+  waiter: "App do garçom: chamados, pratos prontos, lançar pedidos e cobrar. Fechar a mesa fica com o caixa ou a gerência. Entra com usuário e senha.",
   kitchen: "Só a tela da cozinha/bar. Entra com usuário e senha.",
   cashier: "Salão, contas e pagamentos, e acompanha a tela da cozinha. Entra com usuário e senha.",
   manager: "Tudo do painel, com métricas e equipe, menos mudar o dono. Entra com e-mail e senha.",
