@@ -1,5 +1,6 @@
 "use client";
 
+import { copyDialog } from "@/components/dialog";
 import { useT } from "@/components/lang";
 import { useState } from "react";
 
@@ -16,7 +17,7 @@ export function InviteBox({ link, restaurant, owner, ownerName, phone, emailed, 
   const wa = `https://wa.me/${digits ? (digits.length <= 11 ? `55${digits}` : digits) : ""}?text=${encodeURIComponent(msg)}`;
   async function copy() {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); }
-    catch { prompt(t("Copie o link:"), link); }
+    catch { void copyDialog(t("Copie o link:"), link); }
   }
   return (
     <div className="grid gap-3 rounded-2xl bg-green-50 p-4 text-sm ring-1 ring-green-200">

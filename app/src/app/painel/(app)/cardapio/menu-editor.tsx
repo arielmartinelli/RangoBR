@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/lang";
+import { confirmDialog, promptDialog } from "@/components/dialog";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import type { Category, Product } from "@/lib/db/types";
 import { addCategory, deleteCategory, deleteProduct, moveCategory, moveProduct, renameCategory, saveProduct, toggleProduct, type FormState } from "../actions";
@@ -66,9 +67,10 @@ export function MenuEditor({ categories, products }: { categories: Category[]; p
               />
               <span className="pn-count">{t(items.length === 1 ? "1 item" : "{n} itens", { n: items.length })}</span>
               <div className="pn-actions">
+                <button className="pn-icon-btn" aria-label={t("Renomear categoria")} title={t("Renomear categoria")} onClick={() => { void promptDialog(t("Nome da categoria"), { title: t("Renomear categoria"), value: c.name, ok: t("Salvar") }).then((v) => { if (v?.trim() && v.trim() !== c.name) run(() => renameCategory(c.id, v.trim()), "Categoria renomeada"); }); }}><Icon name="edit" /></button>
                 <button className="pn-icon-btn" aria-label={t("Subir categoria")} disabled={ci === 0} onClick={() => run(() => moveCategory(c.id, -1))}><Icon name="up" /></button>
                 <button className="pn-icon-btn" aria-label={t("Descer categoria")} disabled={ci === categories.length - 1} onClick={() => run(() => moveCategory(c.id, 1))}><Icon name="down" /></button>
-                <button className="pn-icon-btn danger" aria-label={t("Apagar categoria")} onClick={() => { if (confirm(t(items.length ? "Apagar a categoria \"{c}\" e os {n} itens dela? Não dá para desfazer." : "Apagar a categoria \"{c}\"? Não dá para desfazer.", { c: c.name, n: items.length }))) run(() => deleteCategory(c.id), "Categoria apagada"); }}><Icon name="trash" /></button>
+                <button className="pn-icon-btn danger" aria-label={t("Apagar categoria")} onClick={() => { void confirmDialog(t(items.length ? "Apagar a categoria \"{c}\" e os {n} itens dela? Não dá para desfazer." : "Apagar a categoria \"{c}\"? Não dá para desfazer.", { c: c.name, n: items.length }), { danger: true }).then((ok) => { if (ok) run(() => deleteCategory(c.id), "Categoria apagada"); }); }}><Icon name="trash" /></button>
               </div>
             </div>
             {items.length === 0 && <p className="pn-empty-row">{t("Nenhum item nesta categoria.")}</p>}
@@ -88,7 +90,7 @@ export function MenuEditor({ categories, products }: { categories: Category[]; p
                   <button className="pn-icon-btn" aria-label={t("Subir item")} disabled={pi === 0} onClick={() => run(() => moveProduct(p.id, -1))}><Icon name="up" /></button>
                   <button className="pn-icon-btn" aria-label={t("Descer item")} disabled={pi === items.length - 1} onClick={() => run(() => moveProduct(p.id, 1))}><Icon name="down" /></button>
                   <button className="pn-icon-btn" aria-label={t("Editar item")} onClick={() => setEditing(p)}><Icon name="edit" /></button>
-                  <button className="pn-icon-btn danger" aria-label={t("Apagar item")} onClick={() => { if (confirm(t("Apagar \"{p}\"? Não dá para desfazer.", { p: p.name }))) run(() => deleteProduct(p.id), "Item apagado"); }}><Icon name="trash" /></button>
+                  <button className="pn-icon-btn danger" aria-label={t("Apagar item")} onClick={() => { void confirmDialog(t("Apagar \"{p}\"? Não dá para desfazer.", { p: p.name }), { danger: true }).then((ok) => { if (ok) run(() => deleteProduct(p.id), "Item apagado"); }); }}><Icon name="trash" /></button>
                 </div>
               </div>
             ))}

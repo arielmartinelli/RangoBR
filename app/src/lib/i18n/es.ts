@@ -655,6 +655,18 @@ export const ES: Record<string, string> = {
   "Conta:": "Cuenta:",
   "Cozinha": "Cocina",
   "Entrar no painel": "Entrar al panel",
+  // editar a la vista (lápiz) y ventanitas propias
+  "(opcional)": "(opcional)",
+  "Editar nome": "Editar nombre",
+  "Nome atualizado": "Nombre actualizado",
+  "Mandar no WhatsApp": "Mandar por WhatsApp",
+  "Nova senha para {n}:": "Contraseña nueva para {n}:",
+  "Número ou nome da mesa": "Número o nombre de la mesa",
+  "Renomear categoria": "Renombrar categoría",
+  "Renomear mesa": "Renombrar mesa",
+  "Mesa renomeada": "Mesa renombrada",
+  "Renomear praça": "Renombrar sector",
+  "{i} de {n}": "{i} de {n}",
   // alta de restaurante
   "Nome do restaurante": "Nombre del restaurante",
   "Endereço da página": "Dirección de la página",

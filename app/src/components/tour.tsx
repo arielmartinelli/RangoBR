@@ -81,14 +81,18 @@ export function Tour({ steps, scope, user, open, onClose, prepare }: {
         left = vw < 640 ? (vw - cw) / 2 : Math.min(Math.max(m, r.left), vw - cw - m);
         top = r.top + r.height + m + ch < vh ? r.top + r.height + m : Math.max(m, r.top - ch - m);
       }
+      // nunca fuera de la pantalla
+      top = Math.min(Math.max(m, top), Math.max(m, vh - ch - m));
+      left = Math.min(Math.max(m, left), Math.max(m, vw - cw - m));
       Object.assign(c.style, { top: `${top}px`, left: `${left}px`, visibility: "visible" });
     };
     const el = step.target ? firstVisible(step.target) : null;
     el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     place();
-    const t = setTimeout(place, 340);
+    // otra vez cuando termina el scroll suave (y el menú del celular)
+    const t = setTimeout(place, 340), t2 = setTimeout(place, 760);
     addEventListener("resize", place);
-    return () => { clearTimeout(t); removeEventListener("resize", place); };
+    return () => { clearTimeout(t); clearTimeout(t2); removeEventListener("resize", place); };
   }, [step]);
 
   // teclado: Esc cierra, flechas avanzan y vuelven
@@ -110,7 +114,7 @@ export function Tour({ steps, scope, user, open, onClose, prepare }: {
       <div ref={spot} className="tour-spot none" onClick={finish} />
       <div ref={card} className="tour-card" style={{ visibility: "hidden" }} key={i}>
         <div className="tour-top">
-          <span className="tour-count">{i + 1} de {list.length}</span>
+          <span className="tour-count">{t("{i} de {n}", { i: i + 1, n: list.length })}</span>
           <button className="tour-skip" onClick={finish}>{t("Pular")}</button>
         </div>
         <h3>{t(step.title)}</h3>

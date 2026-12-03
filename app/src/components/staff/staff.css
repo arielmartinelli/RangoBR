@@ -132,7 +132,7 @@
 .rg-qty b { min-width: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* toast */
-.rg-toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 120; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: var(--radius, 12px); background: #1C1714; color: #fff; font: 600 14px var(--font-body, system-ui); box-shadow: 0 16px 40px rgba(0,0,0,.3); transform: translateX(-50%); animation: rg-toast 2.8s cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
+.rg-toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 120; max-width: calc(100% - 32px); padding: 16px 22px; border-radius: 18px; background: #1C1714; color: #fff; font: 700 16px var(--font-body, system-ui); box-shadow: 0 16px 40px rgba(0,0,0,.3); transform: translateX(-50%); animation: rg-toast 2.8s cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
 @keyframes rg-toast { 0% { opacity: 0; transform: translate(-50%, 14px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 6px); } }
 
 /* interruptor (en el painel lo pone base.css del tema) */

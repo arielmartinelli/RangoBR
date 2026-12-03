@@ -21,3 +21,8 @@
 .tour-btn.ghost { background: #F2E8D9; color: #1C1714; }
 .tour-btn.ghost:hover { background: #E9DFD2; }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; animation: none; } }
+/* los botones nunca se parten ni se salen de la tarjeta (en español los textos son más largos) */
+.tour-foot { flex-wrap: wrap; justify-content: flex-end; }
+.tour-dots { min-width: 60px; }
+.tour-btn { white-space: nowrap; font-size: 14px; font-weight: 700; }
+.tour-card { max-height: calc(100dvh - 28px); overflow: auto; }

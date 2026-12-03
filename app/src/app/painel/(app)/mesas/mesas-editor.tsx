@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/lang";
+import { confirmDialog, promptDialog } from "@/components/dialog";
 import { useState } from "react";
 import { act, useLive } from "@/components/staff/client";
 import { Icon } from "../icons";
@@ -68,8 +69,9 @@ export function MesasEditor({ base, info, fee }: { base: string; info: CardInfo;
                   onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== g.name) run("sector_rename", { id: g.id, name: v }, "Praça renomeada"); }} />
               ) : <h3>{g.name}</h3>}
               <div className="pn-actions" style={{ gap: 6 }}>
+                {g.id && <button className="pn-icon-btn" title={t("Renomear praça")} disabled={busy} onClick={() => { void promptDialog(t("Nome da praça"), { title: t("Renomear praça"), value: g.name, ok: t("Salvar") }).then((v) => { if (v?.trim() && v.trim() !== g.name) run("sector_rename", { id: g.id, name: v.trim() }, "Praça renomeada"); }); }}><Icon name="edit" /></button>}
                 <button className="pn-mini" disabled={busy || !g.tables.length} onClick={() => pdf(g.tables, `${info.name}-${g.name}`)}><Icon name="download" />{t("Cartões em PDF")}</button>
-                {g.id && <button className="pn-icon-btn danger" title={t("Apagar praça")} disabled={busy} onClick={() => { if (confirm(t("Apagar a praça \"{p}\"? As mesas continuam, só ficam sem praça.", { p: g.name }))) run("sector_delete", { id: g.id }, "Praça apagada"); }}><Icon name="trash" /></button>}
+                {g.id && <button className="pn-icon-btn danger" title={t("Apagar praça")} disabled={busy} onClick={() => { void confirmDialog(t("Apagar a praça \"{p}\"? As mesas continuam, só ficam sem praça.", { p: g.name }), { danger: true }).then((ok) => { if (ok) run("sector_delete", { id: g.id }, "Praça apagada"); }); }}><Icon name="trash" /></button>}
               </div>
             </div>
             {!g.tables.length ? <p className="pn-empty-row">{t("Nenhuma mesa nesta praça.")}</p> : g.tables.map((tb) => (
@@ -86,10 +88,11 @@ export function MesasEditor({ base, info, fee }: { base: string; info: CardInfo;
                   </select>
                 )}
                 <div className="pn-actions">
+                  <button className="pn-icon-btn" title={t("Renomear mesa")} disabled={busy} onClick={() => { void promptDialog(t("Número ou nome da mesa"), { title: t("Renomear mesa"), value: tb.label, ok: t("Salvar") }).then((v) => { if (v?.trim() && v.trim() !== tb.label) run("table_update", { id: tb.id, label: v.trim() }, "Mesa renomeada"); }); }}><Icon name="edit" /></button>
                   <button className="pn-icon-btn" title={t("Baixar cartão")} disabled={busy} onClick={() => pdf([tb], `${info.name}-mesa-${tb.label}`)}><Icon name="download" /></button>
                   <button className="pn-icon-btn" title={t("Abrir como cliente")} onClick={() => window.open(link(tb), "_blank", "noopener")}><Icon name="ext" /></button>
-                  <button className="pn-icon-btn" title={t("Gerar QR novo (o antigo para de funcionar)")} disabled={busy} onClick={() => { if (confirm(t("Gerar um QR novo para a mesa {n}? O cartão impresso atual deixa de funcionar.", { n: tb.label }))) run("table_token", { id: tb.id }, "QR novo gerado. Imprima o cartão de novo."); }}><Icon name="refresh" /></button>
-                  <button className="pn-icon-btn danger" title={t("Apagar mesa")} disabled={busy || tb.busy} onClick={() => { if (confirm(t("Apagar a mesa {n}?", { n: tb.label }))) run("table_delete", { id: tb.id }, "Mesa apagada"); }}><Icon name="trash" /></button>
+                  <button className="pn-icon-btn" title={t("Gerar QR novo (o antigo para de funcionar)")} disabled={busy} onClick={() => { void confirmDialog(t("Gerar um QR novo para a mesa {n}? O cartão impresso atual deixa de funcionar.", { n: tb.label }), { danger: true }).then((ok) => { if (ok) run("table_token", { id: tb.id }, "QR novo gerado. Imprima o cartão de novo."); }); }}><Icon name="refresh" /></button>
+                  <button className="pn-icon-btn danger" title={t("Apagar mesa")} disabled={busy || tb.busy} onClick={() => { void confirmDialog(t("Apagar a mesa {n}?", { n: tb.label }), { danger: true }).then((ok) => { if (ok) run("table_delete", { id: tb.id }, "Mesa apagada"); }); }}><Icon name="trash" /></button>
                 </div>
               </div>
             ))}

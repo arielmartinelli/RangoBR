@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/lang";
+import { confirmDialog } from "@/components/dialog";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/app/painel/(app)/icons";
 import { act, fmt, parseMoney, since, useLive, useNow, type Realtime } from "./client";
@@ -56,7 +57,7 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
   async function closeTable() {
     if (!d?.session) return;
     const warn = [due > 0 && t("ainda faltam {v}", { v: fmt(due) }), pending && t(pending === 1 ? "1 item ainda não saiu da cozinha" : "{n} itens ainda não saíram da cozinha", { n: pending })].filter(Boolean).join(` ${t("e")} `);
-    if (warn && !confirm(t("Mesa {n}: {w}. Fechar mesmo assim?", { n: d.table.label, w: warn }))) return;
+    if (warn && !(await confirmDialog(t("Mesa {n}: {w}. Fechar mesmo assim?", { n: d.table.label, w: warn }), { ok: t("Fechar mesa") }))) return;
     if (await run("close", { session_id: d.session.id }, t("Mesa {n} fechada", { n: d.table.label }))) onClose();
   }
 
@@ -117,7 +118,7 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
                         <span className={`rg-chip ${i.status}`}>{t(STATUS[i.status])}</span>
                         {i.status === "ready" && <button className="rg-ib ok" title={t("Marcar como entregue")} aria-label={`${t("Entregue")}: ${i.name}`} disabled={busy} onClick={() => run("item_status", { ids: [i.id], status: "delivered" }, "Marcado como entregue")}><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" /></svg></button>}
                         {i.status !== "delivered" && i.status !== "canceled" && (boss || i.status === "queued") && (
-                          <button className="rg-ib danger" title={t("Cancelar item")} aria-label={`${t("Cancelar")} ${i.name}`} disabled={busy} onClick={() => { if (confirm(`${t("Cancelar")} ${i.qty}× ${i.name}?`)) run("item_status", { ids: [i.id], status: "canceled" }, "Item cancelado"); }}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                          <button className="rg-ib danger" title={t("Cancelar item")} aria-label={`${t("Cancelar")} ${i.name}`} disabled={busy} onClick={() => { void confirmDialog(`${t("Cancelar")} ${i.qty}× ${i.name}?`, { danger: true }).then((ok) => { if (ok) run("item_status", { ids: [i.id], status: "canceled" }, "Item cancelado"); }); }}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
                         )}
                       </span>
                     </div>
@@ -142,7 +143,7 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
                         <span>{t("Pago")} · {t(PAY[p.method])} <small className="rg-muted">{since(p.at, now)}</small></span>
                         <span className="rg-row" style={{ gap: 6 }}>
                           <b>− {fmt(p.amount_cents)}</b>
-                          {boss && <button className="rg-x" style={{ width: 28, height: 28 }} aria-label={t("Apagar pagamento")} disabled={busy} onClick={() => { if (confirm(t("Apagar este pagamento?"))) run("payment_remove", { id: p.id }, "Pagamento apagado"); }}><Icon name="close" /></button>}
+                          {boss && <button className="rg-x" style={{ width: 28, height: 28 }} aria-label={t("Apagar pagamento")} disabled={busy} onClick={() => { void confirmDialog(t("Apagar este pagamento?"), { danger: true }).then((ok) => { if (ok) run("payment_remove", { id: p.id }, "Pagamento apagado"); }); }}><Icon name="close" /></button>}
                         </span>
                       </div>
                     ))}
