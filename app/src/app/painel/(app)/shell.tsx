@@ -1,5 +1,6 @@
 "use client";
 
+import { LangPicker, useT } from "@/components/lang";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
@@ -53,6 +54,7 @@ type Props = {
 };
 
 export function PanelShell({ restaurant, restaurants, access, daysLeft, email, userId, isAdmin, role, children }: Props) {
+  const t = useT();
   const [collapsed, toggleCollapsed] = useCollapsed();
   const [tour, setTour] = useState(false);
   const paused = access === "expired" || access === "past_due" || access === "canceled";
@@ -87,16 +89,16 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, u
 
   return (
     <div className={`pn panel-app${drawer ? " drawer" : ""}${collapsed ? " collapsed" : ""}`}>
-      <aside className="pn-side" aria-label="Menu do painel">
+      <aside className="pn-side" aria-label={t("Menu do painel")}>
         <div className="pn-rango">
           <span className="pn-rango-mark"><LogoMark size={30} /></span>
-          <span className="pn-rango-word">rango</span>
-          <button className="pn-collapse" data-tour="collapse" onClick={toggleCollapsed} aria-label={collapsed ? "Abrir barra lateral" : "Recolher barra lateral"} title={collapsed ? "Abrir barra" : "Recolher barra"}><Icon name="chevron" /></button>
-          <button className="pn-close" aria-label="Fechar menu" onClick={() => setDrawer(false)}><Icon name="close" /></button>
+          <span className="pn-rango-word">{t("rango")}</span>
+          <button className="pn-collapse" data-tour="collapse" onClick={toggleCollapsed} aria-label={collapsed ? t("Abrir barra lateral") : t("Recolher barra lateral")} title={collapsed ? t("Abrir barra") : t("Recolher barra")}><Icon name="chevron" /></button>
+          <button className="pn-close" aria-label={t("Fechar menu")} onClick={() => setDrawer(false)}><Icon name="close" /></button>
         </div>
         <div className="pn-brand" title={restaurant.name}>
           <span className="pn-logo">{restaurant.initials || restaurant.name.slice(0, 2)}</span>
-          <span className="pn-brand-t"><b>{restaurant.name}</b><small>{restaurant.plan === "garcom" ? "Rango Garçom" : "Rango Cardápio"}{access === "trial" ? " · teste" : paused ? " · pausado" : ""}</small></span>
+          <span className="pn-brand-t"><b>{restaurant.name}</b><small>{restaurant.plan === "garcom" ? t("Rango Garçom") : t("Rango Cardápio")}{access === "trial" ? ` · ${t("teste")}` : paused ? ` · ${t("pausado")}` : ""}</small></span>
         </div>
 
         {restaurants.length > 1 && (
@@ -104,31 +106,32 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, u
             await selectRestaurant(e.target.value);
             // recarga entera: cada restaurante tiene su tema, y React no saca la hoja de estilos del anterior
             window.location.reload();
-          })} aria-label="Restaurante">
+          })} aria-label={t("Restaurante")}>
             {restaurants.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         )}
 
         <nav className="pn-nav" ref={nav}>
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={`pn-link${n === active ? " on" : ""}`} onClick={() => setDrawer(false)} data-tip={n.label} data-tour={n.href}>
-              <span className="pn-ic"><Icon name={n.icon} /></span><span>{n.label}</span>
+            <Link key={n.href} href={n.href} className={`pn-link${n === active ? " on" : ""}`} onClick={() => setDrawer(false)} data-tip={t(n.label)} data-tour={n.href}>
+              <span className="pn-ic"><Icon name={n.icon} /></span><span>{t(n.label)}</span>
             </Link>
           ))}
           <span className="pn-nav-ind" ref={ind} />
         </nav>
 
         <div className="pn-side-foot">
-          {garcom && role !== "cashier" && <a className="pn-link" href="/garcom" target="_blank" rel="noopener" data-tip="App do garçom"><span className="pn-ic"><Icon name="bell" /></span><span>App do garçom</span></a>}
-          {garcom && <a className="pn-link" href="/cozinha" target="_blank" rel="noopener" data-tip="Tela da cozinha" data-tour="cozinha"><span className="pn-ic"><Icon name="flame" /></span><span>Tela da cozinha</span></a>}
-          <a className="pn-link" href={`/${restaurant.slug}`} target="_blank" rel="noopener" data-tip="Página do cliente"><span className="pn-ic"><Icon name="ext" /></span><span>Ver página do cliente</span></a>
+          {garcom && role !== "cashier" && <a className="pn-link" href="/garcom" target="_blank" rel="noopener" data-tip={t("App do garçom")}><span className="pn-ic"><Icon name="bell" /></span><span>{t("App do garçom")}</span></a>}
+          {garcom && <a className="pn-link" href="/cozinha" target="_blank" rel="noopener" data-tip={t("Tela da cozinha")} data-tour="cozinha"><span className="pn-ic"><Icon name="flame" /></span><span>{t("Tela da cozinha")}</span></a>}
+          <a className="pn-link" href={`/${restaurant.slug}`} target="_blank" rel="noopener" data-tip={t("Página do cliente")}><span className="pn-ic"><Icon name="ext" /></span><span>{t("Ver página do cliente")}</span></a>
           {/* <a> y no <Link>: carga completa para no arrastrar los estilos del tema al superadmin */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          {isAdmin && <a className="pn-link" href="/admin" data-tip="Superadmin"><span className="pn-ic"><Icon name="grid" /></span><span>Superadmin</span></a>}
-          <button className="pn-link pn-help-btn" type="button" data-tip="Como funciona" data-tour="help" onClick={() => setTour(true)}><span className="pn-ic"><Icon name="help" /></span><span>Como funciona</span></button>
+          {isAdmin && <a className="pn-link" href="/admin" data-tip={t("Superadmin")}><span className="pn-ic"><Icon name="grid" /></span><span>{t("Superadmin")}</span></a>}
+          <button className="pn-link pn-help-btn" type="button" data-tip={t("Como funciona")} data-tour="help" onClick={() => setTour(true)}><span className="pn-ic"><Icon name="help" /></span><span>{t("Como funciona")}</span></button>
           <form action="/painel/sair" method="post">
-            <button className="pn-link" type="submit" data-tip="Sair"><span className="pn-ic"><Icon name="out" /></span><span>Sair</span></button>
+            <button className="pn-link" type="submit" data-tip={t("Sair")}><span className="pn-ic"><Icon name="out" /></span><span>{t("Sair")}</span></button>
           </form>
+          <LangPicker className="pn-lang block" />
           <small className="pn-email">{email}</small>
         </div>
       </aside>
@@ -137,32 +140,32 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, u
         prepare={tourPrepare} onClose={tourClose} />
 
       {/* celular: pestañas abajo como una app; "Mais" abre el resto del menú */}
-      <nav className="tabbar" aria-label="Seções">
+      <nav className="tabbar" aria-label={t("Seções")}>
         {TABS.map((n) => (
           <Link key={n.href} href={n.href} className={`tabbar-i${n === active ? " on" : ""}`} aria-current={n === active ? "page" : undefined}>
-            <Icon name={n.icon} /><span>{n.short ?? n.label}</span>
+            <Icon name={n.icon} /><span>{t(n.short ?? n.label)}</span>
           </Link>
         ))}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa: la cocina no usa el tema */}
-        {garcom && role === "cashier" && <a className="tabbar-i" href="/cozinha"><Icon name="flame" /><span>Cozinha</span></a>}
-        <button type="button" className={`tabbar-i${drawer ? " on" : ""}`} onClick={() => setDrawer(true)}><Icon name="burger" /><span>Mais</span></button>
+        {garcom && role === "cashier" && <a className="tabbar-i" href="/cozinha"><Icon name="flame" /><span>{t("Cozinha")}</span></a>}
+        <button type="button" className={`tabbar-i${drawer ? " on" : ""}`} onClick={() => setDrawer(true)}><Icon name="burger" /><span>{t("Mais")}</span></button>
       </nav>
 
       <main className="pn-main has-tabbar">
         <header className="pn-top">
-          <div className="pn-top-t"><small>{restaurant.name}</small><h1 className="pn-title">{active.label}</h1></div>
-          <a className={`pn-live${paused ? " off" : ""}`} href={`/${restaurant.slug}`} target="_blank" rel="noopener"><i />{paused ? "Pausado" : "No ar"}</a>
+          <div className="pn-top-t"><small>{restaurant.name}</small><h1 className="pn-title">{t(active.label)}</h1></div>
+          <a className={`pn-live${paused ? " off" : ""}`} href={`/${restaurant.slug}`} target="_blank" rel="noopener"><i />{paused ? t("Pausado") : t("No ar")}</a>
         </header>
         {paused && (
           <div className="pn-billing off" role="alert">
-            <span><b>{access === "expired" ? "Seu período de teste terminou." : "Seu plano está pausado."}</b> O QR e os pedidos estão desativados para os clientes. Tudo o que você cadastrou continua salvo.</span>
-            <a href={RANGO_CONTACT_URL} target="_blank" rel="noopener">Ativar meu plano</a>
+            <span><b>{access === "expired" ? t("Seu período de teste terminou.") : t("Seu plano está pausado.")}</b> {t("O QR e os pedidos estão desativados para os clientes. Tudo o que você cadastrou continua salvo.")}</span>
+            <a href={RANGO_CONTACT_URL} target="_blank" rel="noopener">{t("Ativar meu plano")}</a>
           </div>
         )}
         {access === "trial" && daysLeft !== null && daysLeft <= 14 && (
           <div className={`pn-billing${daysLeft <= 3 ? " soon" : ""}`}>
-            <span><b>Teste grátis:</b> {daysLeft === 0 ? "termina hoje" : daysLeft === 1 ? "falta 1 dia" : `faltam ${daysLeft} dias`}.</span>
-            <a href={RANGO_CONTACT_URL} target="_blank" rel="noopener">Quero ativar</a>
+            <span><b>{t("Teste grátis:")}</b> {daysLeft === 0 ? t("termina hoje") : daysLeft === 1 ? t("falta 1 dia") : t("faltam {n} dias", { n: daysLeft })}.</span>
+            <a href={RANGO_CONTACT_URL} target="_blank" rel="noopener">{t("Quero ativar")}</a>
           </div>
         )}
         {/* la key reinicia la animación de entrada en cada sección */}

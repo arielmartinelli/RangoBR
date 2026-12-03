@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { baseCss } from "@/lib/themes";
+import { WithLang } from "@/components/with-lang";
 import { AdminShell } from "./admin-shell";
 import "../painel/(app)/painel.css";
 import "./admin.css";
@@ -13,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <link rel="stylesheet" href={baseCss()} precedence="base" />
-      <AdminShell email={user.email} userId={user.id}>{children}</AdminShell>
+      <WithLang><AdminShell email={user.email} userId={user.id}>{children}</AdminShell></WithLang>
     </>
   );
 }

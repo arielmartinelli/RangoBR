@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
 import { requireRestaurant } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -7,6 +8,7 @@ import { Icon } from "./icons";
 const WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 export default async function Overview() {
+  const t = await getT();
   const { restaurant } = await requireRestaurant();
   const [days, products, categories] = await Promise.all([
     db.stats(restaurant.id, 14),
@@ -23,35 +25,35 @@ export default async function Overview() {
   const withoutPhoto = products.filter((p) => !p.photo_url).length;
 
   const todo: { done: boolean; text: string; href: string }[] = [
-    { done: products.length > 0, text: "Cadastrar os itens do cardápio", href: "/painel/cardapio" },
-    { done: withoutPhoto === 0 && products.length > 0, text: withoutPhoto ? `Colocar foto em ${withoutPhoto} ${withoutPhoto === 1 ? "item" : "itens"}` : "Fotos em todos os itens", href: "/painel/cardapio" },
-    { done: Boolean(restaurant.review_url), text: "Colar o link de avaliação do Google", href: "/painel/links" },
-    { done: Boolean(restaurant.wifi_ssid), text: "Cadastrar o Wi-Fi", href: "/painel/links" },
-    { done: false, text: "Imprimir o QR e colocar nas mesas", href: "/painel/qr" },
+    { done: products.length > 0, text: t("Cadastrar os itens do cardápio"), href: "/painel/cardapio" },
+    { done: withoutPhoto === 0 && products.length > 0, text: withoutPhoto ? t(withoutPhoto === 1 ? "Colocar foto em 1 item" : "Colocar foto em {n} itens", { n: withoutPhoto }) : t("Fotos em todos os itens"), href: "/painel/cardapio" },
+    { done: Boolean(restaurant.review_url), text: t("Colar o link de avaliação do Google"), href: "/painel/links" },
+    { done: Boolean(restaurant.wifi_ssid), text: t("Cadastrar o Wi-Fi"), href: "/painel/links" },
+    { done: false, text: t("Imprimir o QR e colocar nas mesas"), href: "/painel/qr" },
   ];
 
   return (
     <>
       <div className="pn-stats">
-        <div className="pn-card pn-stat"><small>Escaneios hoje</small><CountUp value={today.scan} /><span className="pn-trend">{today.menu_open} abriram o cardápio</span></div>
-        <div className="pn-card pn-stat"><small>Escaneios na semana</small><CountUp value={scans7} /><span className={`pn-trend${trend >= 0 ? " up" : " down"}`}>{trend >= 0 ? "+" : ""}{trend}% vs. semana anterior</span></div>
-        <div className="pn-card pn-stat"><small>Cliques em avaliar</small><CountUp value={sum(last7, "review_click")} /><span className="pn-trend">nos últimos 7 dias</span></div>
-        <div className="pn-card pn-stat"><small>Wi-Fi copiado</small><CountUp value={sum(last7, "wifi_copy")} /><span className="pn-trend">nos últimos 7 dias</span></div>
+        <div className="pn-card pn-stat"><small>{t("Escaneios hoje")}</small><CountUp value={today.scan} /><span className="pn-trend">{t("{n} abriram o cardápio", { n: today.menu_open })}</span></div>
+        <div className="pn-card pn-stat"><small>{t("Escaneios na semana")}</small><CountUp value={scans7} /><span className={`pn-trend${trend >= 0 ? " up" : " down"}`}>{trend >= 0 ? "+" : ""}{trend}% {t("vs. semana anterior")}</span></div>
+        <div className="pn-card pn-stat"><small>{t("Cliques em avaliar")}</small><CountUp value={sum(last7, "review_click")} /><span className="pn-trend">{t("nos últimos 7 dias")}</span></div>
+        <div className="pn-card pn-stat"><small>{t("Wi-Fi copiado")}</small><CountUp value={sum(last7, "wifi_copy")} /><span className="pn-trend">{t("nos últimos 7 dias")}</span></div>
       </div>
 
       <div className="pn-split">
         <div className="pn-card">
-          <div className="pn-card-h"><h3>Escaneios por dia</h3><span className="pn-hint">últimos 7 dias</span></div>
-          <div className="pn-chart" role="img" aria-label={`Escaneios por dia: ${last7.map((d) => d.scan).join(", ")}`}>
+          <div className="pn-card-h"><h3>{t("Escaneios por dia")}</h3><span className="pn-hint">{t("últimos 7 dias")}</span></div>
+          <div className="pn-chart" role="img" aria-label={`${t("Escaneios por dia")}: ${last7.map((d) => d.scan).join(", ")}`}>
             {last7.map((d, i) => (
               <div key={d.day} className="pn-col-bar" style={{ "--h": `${(d.scan / max) * 100}%`, "--i": i } as React.CSSProperties}>
-                <b>{d.scan}</b><i /><small>{WEEKDAY[new Date(d.day + "T12:00:00").getDay()]}</small>
+                <b>{d.scan}</b><i /><small>{t(WEEKDAY[new Date(d.day + "T12:00:00").getDay()])}</small>
               </div>
             ))}
           </div>
         </div>
         <div className="pn-card">
-          <div className="pn-card-h"><h3>Para deixar tudo pronto</h3></div>
+          <div className="pn-card-h"><h3>{t("Para deixar tudo pronto")}</h3></div>
           <ul className="pn-todo">
             {todo.map((t) => (
               <li key={t.text} className={t.done ? "done" : ""}>
@@ -61,9 +63,9 @@ export default async function Overview() {
             ))}
           </ul>
           <div className="pn-mini-stats">
-            <span><b>{categories.length}</b> categorias</span>
-            <span><b>{products.length}</b> itens</span>
-            <span><b>{unavailable}</b> esgotados</span>
+            <span><b>{categories.length}</b> {t("categorias")}</span>
+            <span><b>{products.length}</b> {t("itens")}</span>
+            <span><b>{unavailable}</b> {t("esgotados")}</span>
           </div>
         </div>
       </div>

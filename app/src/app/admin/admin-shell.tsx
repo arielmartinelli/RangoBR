@@ -1,5 +1,6 @@
 "use client";
 
+import { LangPicker, useT } from "@/components/lang";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -24,6 +25,7 @@ const STEPS: TourStep[] = [
 ];
 
 export function AdminShell({ email, userId, children }: { email: string; userId: string; children: ReactNode }) {
+  const t = useT();
   const path = usePathname();
   const [drawer, setDrawer] = useState(false);
   const [collapsed, toggleCollapsed] = useCollapsed();
@@ -35,47 +37,48 @@ export function AdminShell({ email, userId, children }: { email: string; userId:
 
   return (
     <div className={`pn panel-app admin-app${drawer ? " drawer" : ""}${collapsed ? " collapsed" : ""}`}>
-      <aside className="pn-side" aria-label="Menu do superadmin">
+      <aside className="pn-side" aria-label={t("Menu do superadmin")}>
         <div className="pn-rango">
           <span className="pn-rango-mark"><LogoMark size={30} /></span>
-          <span className="pn-rango-word">rango</span>
-          <button className="pn-collapse" onClick={toggleCollapsed} aria-label={collapsed ? "Abrir barra lateral" : "Recolher barra lateral"}><Icon name="chevron" /></button>
-          <button className="pn-close" aria-label="Fechar menu" onClick={() => setDrawer(false)}><Icon name="close" /></button>
+          <span className="pn-rango-word">{t("rango")}</span>
+          <button className="pn-collapse" onClick={toggleCollapsed} aria-label={collapsed ? t("Abrir barra lateral") : t("Recolher barra lateral")}><Icon name="chevron" /></button>
+          <button className="pn-close" aria-label={t("Fechar menu")} onClick={() => setDrawer(false)}><Icon name="close" /></button>
         </div>
         <div className="pn-brand">
           <span className="pn-logo"><Icon name="key" className="size-5" /></span>
-          <span className="pn-brand-t"><b>Superadmin</b><small>Gestão dos restaurantes</small></span>
+          <span className="pn-brand-t"><b>{t("Superadmin")}</b><small>{t("Gestão dos restaurantes")}</small></span>
         </div>
         <nav className="pn-nav">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={`pn-link adm-link${n === active ? " on" : ""}`} onClick={() => setDrawer(false)} data-tip={n.label} data-tour={n.href}>
-              <span className="pn-ic"><Icon name={n.icon} /></span><span>{n.label}</span>
+            <Link key={n.href} href={n.href} className={`pn-link adm-link${n === active ? " on" : ""}`} onClick={() => setDrawer(false)} data-tip={t(n.label)} data-tour={n.href}>
+              <span className="pn-ic"><Icon name={n.icon} /></span><span>{t(n.label)}</span>
             </Link>
           ))}
         </nav>
         <div className="pn-side-foot">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa: el painel trae el tema del restaurante */}
-          <a className="pn-link" href="/painel" data-tip="Painel dos restaurantes" data-tour="painel"><span className="pn-ic"><Icon name="ext" /></span><span>Painel dos restaurantes</span></a>
-          <button className="pn-link pn-help-btn" type="button" data-tip="Como funciona" data-tour="help" onClick={() => setTour(true)}><span className="pn-ic"><Icon name="help" /></span><span>Como funciona</span></button>
-          <form action="/painel/sair" method="post"><button className="pn-link" type="submit" data-tip="Sair"><span className="pn-ic"><Icon name="out" /></span><span>Sair</span></button></form>
+          <a className="pn-link" href="/painel" data-tip={t("Painel dos restaurantes")} data-tour="painel"><span className="pn-ic"><Icon name="ext" /></span><span>{t("Painel dos restaurantes")}</span></a>
+          <button className="pn-link pn-help-btn" type="button" data-tip={t("Como funciona")} data-tour="help" onClick={() => setTour(true)}><span className="pn-ic"><Icon name="help" /></span><span>{t("Como funciona")}</span></button>
+          <form action="/painel/sair" method="post"><button className="pn-link" type="submit" data-tip={t("Sair")}><span className="pn-ic"><Icon name="out" /></span><span>{t("Sair")}</span></button></form>
+          <LangPicker className="pn-lang block" />
           <small className="pn-email">{email}</small>
         </div>
       </aside>
       <div className="pn-scrim" onClick={() => setDrawer(false)} />
       <Tour steps={STEPS} scope="admin" user={userId} open={tour} prepare={tourPrepare} onClose={tourClose} />
 
-      <nav className="tabbar" aria-label="Seções">
+      <nav className="tabbar" aria-label={t("Seções")}>
         {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`tabbar-i${n === active ? " on" : ""}`}><Icon name={n.icon} /><span>{n === NAV[0] ? "Restaurantes" : "Novo"}</span></Link>
+          <Link key={n.href} href={n.href} className={`tabbar-i${n === active ? " on" : ""}`}><Icon name={n.icon} /><span>{n === NAV[0] ? t("Restaurantes") : t("Novo")}</span></Link>
         ))}
-        <button type="button" className="tabbar-i" onClick={() => setTour(true)}><Icon name="help" /><span>Ajuda</span></button>
-        <button type="button" className={`tabbar-i${drawer ? " on" : ""}`} onClick={() => setDrawer(true)}><Icon name="burger" /><span>Mais</span></button>
+        <button type="button" className="tabbar-i" onClick={() => setTour(true)}><Icon name="help" /><span>{t("Ajuda")}</span></button>
+        <button type="button" className={`tabbar-i${drawer ? " on" : ""}`} onClick={() => setDrawer(true)}><Icon name="burger" /><span>{t("Mais")}</span></button>
       </nav>
 
       <main className="pn-main has-tabbar">
         <header className="pn-top">
-          <button className="pn-burger" aria-label="Abrir menu" onClick={() => setDrawer(true)}><Icon name="burger" /></button>
-          <div className="pn-top-t"><small>Superadmin</small><h1 className="pn-title">{active.label}</h1></div>
+          <button className="pn-burger" aria-label={t("Abrir menu")} onClick={() => setDrawer(true)}><Icon name="burger" /></button>
+          <div className="pn-top-t"><small>{t("Superadmin")}</small><h1 className="pn-title">{t(active.label)}</h1></div>
         </header>
         <div key={path} className="pn-view on enter">{children}</div>
       </main>

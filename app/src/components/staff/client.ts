@@ -13,7 +13,8 @@ export const parseMoney = (v: string) => Math.round(Number(v.replace(/[^\d,.-]/g
 export function since(iso: string | null | undefined, now = Date.now()) {
   if (!iso) return "";
   const m = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
-  if (m < 1) return "agora";
+  // "ahora" en español (los tiempos se calculan en el navegador, después de cargar)
+  if (m < 1) return typeof document !== "undefined" && /(^|; )rango_lang=es/.test(document.cookie) ? "ahora" : "agora";
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
 }

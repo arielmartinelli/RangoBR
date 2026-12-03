@@ -1,0 +1,7 @@
+/* selector de idioma: dos botones en una píldora; toma los colores del lugar donde está */
+.lang-pick { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 13px; }
+.lang-pick button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 99px; background: transparent; color: inherit; font: inherit; font-weight: 600; opacity: .65; cursor: pointer; transition: background .15s, opacity .15s; }
+.lang-pick button[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
+.lang-pick button:hover { opacity: 1; }
+.lang-pick.block { display: flex; }
+.lang-pick.block button { flex: 1; justify-content: center; }

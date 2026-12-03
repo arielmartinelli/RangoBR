@@ -1,5 +1,6 @@
 "use client";
 
+import { LangPicker, useT } from "@/components/lang";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Tour, type TourStep } from "@/components/tour";
 import "@/components/tabbar.css";
@@ -32,9 +33,12 @@ const colOf = (t: Ticket) => (t.items.some((i) => i.status === "queued") ? "new"
 const heat = (iso: string, now: number) => { const m = minutes(iso, now); return m < 10 ? "ok" : m < 20 ? "warn" : "late"; };
 
 export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaurant: string; rt: Realtime; readOnly?: boolean; user: string }) {
+  const t = useT();
   // celular: una columna por vez, elegida en la barra de abajo
   const [col, setCol] = useState<"new" | "doing" | "done">("new");
   const [tour, setTour] = useState(false);
+  // celular: hoja "Mais" (tutorial, idioma, salir)
+  const [more, setMore] = useState(false);
   const closeTour = useCallback(() => setTour(false), []);
   // la estación elegida queda guardada en esta tablet (en el servidor todavía no se sabe: undefined)
   const saved = useSyncExternalStore(noop, readSaved, () => undefined);
@@ -63,7 +67,7 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
   async function move(ids: string[], status: Item["status"], key: string) {
     setBusy(key);
     try { await act("item_status", { ids, status }); await reload(); }
-    catch (e) { toast.show((e as Error).message); }
+    catch (e) { toast.show(t((e as Error).message)); }
     finally { setBusy(null); }
   }
 
@@ -79,54 +83,55 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
     <main className="rg-app rg-dark kds has-tabbar">
       <header className="kds-h">
         <LogoMark size={30} onDark />
-        <div className="kds-title"><b>{stationName ?? "Todos os pedidos"}</b><small>{restaurant}</small></div>
+        <div className="kds-title"><b>{stationName ?? t("Todos os pedidos")}</b><small>{restaurant}</small></div>
         {data && data.stations.length > 0 && (
-          <nav className="rg-cats kds-stations" aria-label="Tela" data-tour="stations">
-            <button className={!station ? "on" : ""} onClick={() => pick(null)}>Todas</button>
+          <nav className="rg-cats kds-stations" aria-label={t("Tela")} data-tour="stations">
+            <button className={!station ? "on" : ""} onClick={() => pick(null)}>{t("Todas")}</button>
             {data.stations.map((s) => <button key={s.id} className={station === s.id ? "on" : ""} onClick={() => pick(s.id)}>{s.name}</button>)}
           </nav>
         )}
-        <button className="rg-x hide-on-phone" aria-label="Como funciona" title="Como funciona" data-tour="help" onClick={() => setTour(true)}><Icon name="help" /></button>
-        <button data-tour="sound" className={`rg-btn sm ${sound ? "ok" : "ghost"}`} onClick={() => { unlockSound(); setSound(true); beep("new"); }}>{sound ? "Som ligado" : "Ligar som"}</button>
+        <button className="rg-x hide-on-phone" aria-label={t("Como funciona")} title={t("Como funciona")} data-tour="help" onClick={() => setTour(true)}><Icon name="help" /></button>
+        <button data-tour="sound" className={`rg-btn sm ${sound ? "ok" : "ghost"}`} onClick={() => { unlockSound(); setSound(true); beep("new"); }}>{sound ? t("Som ligado") : t("Ligar som")}</button>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa: el painel trae el tema del restaurante */}
-        {readOnly && <a className="rg-btn sm ghost" href="/painel/salao">Voltar ao salão</a>}
-        <form action="/painel/sair" method="post"><button className="rg-x" aria-label="Sair" title="Sair"><Icon name="out" /></button></form>
+        {readOnly && <a className="rg-btn sm ghost" href="/painel/salao">{t("Voltar ao salão")}</a>}
+        <LangPicker compact className="hide-on-phone" />
+        <form action="/painel/sair" method="post" className="hide-on-phone"><button className="rg-x" aria-label={t("Sair")} title={t("Sair")}><Icon name="out" /></button></form>
       </header>
 
-      {error && <p className="rg-err" style={{ margin: "12px 16px 0" }}>{error}</p>}
-      {!data ? <p className="rg-empty">Carregando pedidos…</p> : (
+      {error && <p className="rg-err" style={{ margin: "12px 16px 0" }}>{t(error)}</p>}
+      {!data ? <p className="rg-empty">{t("Carregando pedidos…")}</p> : (
         <div className="kds-board">
           {cols.map((c) => (
             <section key={c.id} className={`kds-col kds-${c.id}${col === c.id ? " on" : ""}`} data-tour={`col-${c.id}`}>
-              <h2>{c.title} <em>{c.list.length}</em></h2>
-              {!c.list.length && <p className="kds-empty">{c.id === "new" ? "Nenhum pedido novo" : c.id === "doing" ? "Nada no fogo" : "Os prontos aparecem aqui por 10 minutos"}</p>}
-              {c.list.map((t) => {
-                const queued = t.items.filter((i) => i.status === "queued");
-                const doing = t.items.filter((i) => i.status === "preparing");
-                const done = t.items.filter((i) => i.status === "ready");
+              <h2>{t(c.title)} <em>{c.list.length}</em></h2>
+              {!c.list.length && <p className="kds-empty">{c.id === "new" ? t("Nenhum pedido novo") : c.id === "doing" ? t("Nada no fogo") : t("Os prontos aparecem aqui por 10 minutos")}</p>}
+              {c.list.map((tk) => {
+                const queued = tk.items.filter((i) => i.status === "queued");
+                const doing = tk.items.filter((i) => i.status === "preparing");
+                const done = tk.items.filter((i) => i.status === "ready");
                 return (
-                  <article key={t.order_id} className={`kds-t heat-${c.id === "done" ? "done" : heat(t.at, now)}`}>
+                  <article key={tk.order_id} className={`kds-t heat-${c.id === "done" ? "done" : heat(tk.at, now)}`}>
                     <header>
-                      <b>Mesa {t.table}</b>
-                      <span className="kds-time"><Icon name="clock" />{since(t.at, now)}</span>
+                      <b>{t("Mesa {n}", { n: tk.table })}</b>
+                      <span className="kds-time"><Icon name="clock" />{since(tk.at, now)}</span>
                     </header>
-                    <p className="kds-meta">{t.tab}{t.source === "waiter" ? " · lançado pelo garçom" : ""}</p>
+                    <p className="kds-meta">{tk.tab}{tk.source === "waiter" ? ` · ${t("lançado pelo garçom")}` : ""}</p>
                     <ul>
-                      {t.items.map((i) => (
+                      {tk.items.map((i) => (
                         <li key={i.id}>
                           <button className={`kds-i st-${i.status}`} disabled={busy !== null || readOnly} onClick={() => move([i.id], NEXT[i.status], i.id)}
-                            title={i.status === "queued" ? "Começar" : i.status === "preparing" ? "Marcar pronto" : "Voltar para preparando"}>
+                            title={i.status === "queued" ? t("Começar") : i.status === "preparing" ? t("Marcar pronto") : t("Voltar para preparando")}>
                             <span className="kds-q">{i.qty}</span>
                             <span className="kds-n">{i.name}{i.notes && <small>{i.notes}</small>}</span>
-                            <span className="kds-s">{i.status === "queued" ? "novo" : i.status === "preparing" ? "fazendo" : "pronto"}</span>
+                            <span className="kds-s">{t(i.status === "queued" ? "novo" : i.status === "preparing" ? "fazendo" : "pronto")}</span>
                           </button>
                         </li>
                       ))}
                     </ul>
                     {!readOnly && <footer>
-                      {queued.length > 0 && <button className="rg-btn wide" disabled={busy !== null} onClick={() => move(queued.map((i) => i.id), "preparing", t.order_id)}>Começar{queued.length > 1 ? " tudo" : ""}</button>}
-                      {!queued.length && doing.length > 0 && <button className="rg-btn ok wide" disabled={busy !== null} onClick={() => move(doing.map((i) => i.id), "ready", t.order_id)}>Pronto{doing.length > 1 ? " tudo" : ""}</button>}
-                      {c.id === "done" && <button className="rg-btn ghost wide" disabled={busy !== null} onClick={() => move(done.map((i) => i.id), "preparing", t.order_id)}>Desfazer</button>}
+                      {queued.length > 0 && <button className="rg-btn wide" disabled={busy !== null} onClick={() => move(queued.map((i) => i.id), "preparing", tk.order_id)}>{t(queued.length > 1 ? "Começar tudo" : "Começar")}</button>}
+                      {!queued.length && doing.length > 0 && <button className="rg-btn ok wide" disabled={busy !== null} onClick={() => move(doing.map((i) => i.id), "ready", tk.order_id)}>{t(doing.length > 1 ? "Pronto tudo" : "Pronto")}</button>}
+                      {c.id === "done" && <button className="rg-btn ghost wide" disabled={busy !== null} onClick={() => move(done.map((i) => i.id), "preparing", tk.order_id)}>{t("Desfazer")}</button>}
                     </footer>}
                   </article>
                 );
@@ -135,15 +140,27 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
           ))}
         </div>
       )}
-      <nav className="tabbar" aria-label="Pedidos">
+      <nav className="tabbar" aria-label={t("Pedidos")}>
         {cols.map((c) => (
           <button key={c.id} className={`tabbar-i${col === c.id ? " on" : ""}`} onClick={() => setCol(c.id as typeof col)} data-tour={c.id === "new" ? "col-new" : undefined}>
-            <Icon name={c.id === "new" ? "bell" : c.id === "doing" ? "flame" : "check"} /><span>{c.id === "doing" ? "No fogo" : c.title}</span>
+            <Icon name={c.id === "new" ? "bell" : c.id === "doing" ? "flame" : "check"} /><span>{t(c.id === "doing" ? "No fogo" : c.title)}</span>
             {c.list.length > 0 && <em className="tabbar-badge">{c.list.length}</em>}
           </button>
         ))}
-        <button className="tabbar-i" onClick={() => setTour(true)} data-tour="help"><Icon name="help" /><span>Ajuda</span></button>
+        <button className={`tabbar-i${more ? " on" : ""}`} onClick={() => setMore(true)} data-tour="help"><Icon name="burger" /><span>{t("Mais")}</span></button>
       </nav>
+      {more && (
+        <div className="rg-sheet-wrap" role="dialog" aria-modal aria-label={t("Mais")} onClick={(e) => { if (e.target === e.currentTarget) setMore(false); }}>
+          <div className="rg-sheet rg-more">
+            <header className="rg-sheet-h"><h2>{restaurant}</h2><button className="rg-x" onClick={() => setMore(false)} aria-label={t("Fechar")}><Icon name="close" /></button></header>
+            <div className="rg-sheet-b">
+              <button className="rg-btn ghost wide" onClick={() => { setMore(false); setTour(true); }}><Icon name="help" />{t("Como funciona")}</button>
+              <div className="rg-block"><h4>{t("Idioma")}</h4><LangPicker className="block" /></div>
+              <form action="/painel/sair" method="post"><button className="rg-btn ghost wide"><Icon name="out" />{t("Sair")}</button></form>
+            </div>
+          </div>
+        </div>
+      )}
       <Tour steps={STEPS} scope="cozinha" user={user} open={tour} onClose={closeTour} />
       {toast.node}
     </main>

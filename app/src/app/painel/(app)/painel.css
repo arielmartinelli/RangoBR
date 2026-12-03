@@ -6,6 +6,7 @@
 .panel-app a { color: inherit; }
 .pn-side-foot form { display: contents; }
 .pn-email { padding: 6px 12px 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn-lang { margin: 4px 4px 0; }
 .pn-select { width: 100%; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--ink); font: inherit; }
 .pn-live { color: var(--ink); text-decoration: none; }
 .pn-live.off i { background: #C2452D; animation: none; }
@@ -150,6 +151,7 @@
   .pn.collapsed .pn-brand-t,
   .pn.collapsed .pn-select,
   .pn.collapsed .pn-email,
+  .pn.collapsed .pn-lang,
   .pn.collapsed .pn-link > span:not(.pn-ic) { display: none; }
   .pn.collapsed .pn-brand { justify-content: center; padding: 6px 0; background: none; border-color: transparent; }
   .pn.collapsed .pn-link { justify-content: center; padding: 12px 0; }

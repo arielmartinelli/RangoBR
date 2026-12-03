@@ -18,6 +18,7 @@
   .tabbar-i.on { color: var(--accent, #E8572A); }
   .tabbar-i.on svg { transform: translateY(-1px) scale(1.06); stroke-width: 2.1; }
   .tabbar-i:active svg { transform: scale(.9); }
+  .pn .pn-side { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .tabbar-i span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabbar-badge {
     position: absolute; top: 3px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang";
 import { useState } from "react";
 import { act, useLive } from "@/components/staff/client";
 import { normUsername, staffUsername } from "@/lib/staff-id";
@@ -36,6 +37,7 @@ const suggestPin = () => String(Math.floor(Math.random() * 1_000_000)).padStart(
 type Created = { name: string; login: string; secret: string; pin: boolean };
 
 export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myRole: string; mode: string; base: string; slug: string }) {
+  const t = useT();
   const { data, error, reload } = useLive<Setup>({ view: "setup" }, 20000);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -44,20 +46,20 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
   const [created, setCreated] = useState<Created | null>(null);
   const teamLink = `${base}/painel/login?r=${slug}`;
   const usesPin = form.role !== "manager";
-  const copy = async (text: string, ok: string) => { try { await navigator.clipboard.writeText(text); toast.show(ok); } catch { prompt("Copie:", text); } };
+  const copy = async (text: string, ok: string) => { try { await navigator.clipboard.writeText(text); toast.show(t(ok)); } catch { prompt(t("Copie:"), text); } };
   const shareText = (c: Created) => c.pin
-    ? `Oi ${c.name}! Seu acesso ao Rango:\n${teamLink}\nUsuário: ${c.login}\nPIN: ${c.secret}`
-    : `Oi ${c.name}! Seu acesso ao painel do Rango:\n${base}/painel/login\nE-mail: ${c.login}\nSenha: ${c.secret}`;
+    ? `${t("Oi {n}! Seu acesso ao Rango:", { n: c.name })}\n${teamLink}\n${t("Usuário")}: ${c.login}\nPIN: ${c.secret}`
+    : `${t("Oi {n}! Seu acesso ao painel do Rango:", { n: c.name })}\n${base}/painel/login\n${t("E-mail")}: ${c.login}\n${t("Senha")}: ${c.secret}`;
   const [stationName, setStationName] = useState("");
 
   async function run(op: string, payload: Record<string, unknown>, ok?: string) {
     setBusy(true);
-    try { await act(op, payload); if (ok) toast.show(ok); await reload(); return true; }
-    catch (e) { toast.show((e as Error).message); return false; }
+    try { await act(op, payload); if (ok) toast.show(t(ok)); await reload(); return true; }
+    catch (e) { toast.show(t((e as Error).message)); return false; }
     finally { setBusy(false); }
   }
 
-  if (!data) return <div className="pn-card"><p className="rg-empty">{error || "Carregando…"}</p></div>;
+  if (!data) return <div className="pn-card"><p className="rg-empty">{error ? t(error) : t("Carregando…")}</p></div>;
   const staff = [...data.members].sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner") || a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
   const roles: Exclude<Role, "owner">[] = myRole === "owner" ? ["waiter", "kitchen", "cashier", "manager"] : ["waiter", "kitchen", "cashier"];
 
@@ -65,15 +67,15 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
     <div className="pn-split" style={{ alignItems: "start" }}>
       <div style={{ display: "grid", gap: 16 }}>
         <div className="pn-card">
-          <div className="pn-card-h"><h3>Equipe</h3><span className="pn-hint">{staff.length} pessoas</span></div>
+          <div className="pn-card-h"><h3>{t("Equipe")}</h3><span className="pn-hint">{t("{n} pessoas", { n: staff.length })}</span></div>
           {staff.map((m) => {
             const editable = m.role !== "owner" && m.user_id !== me && (myRole === "owner" || m.role !== "manager");
             return (
               <div key={m.user_id} className="pn-row" style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
                 <span className="pn-tbl" style={{ background: m.on_shift ? "#2F9E5B" : undefined }}>{(m.name || m.email).slice(0, 1).toUpperCase()}</span>
                 <span className="pn-row-t" style={{ minWidth: 160 }}>
-                  <b>{m.name || m.email.split("@")[0]}{m.user_id === me ? " (você)" : ""}</b>
-                  <small>{staffUsername(m.email) ? `usuário: ${staffUsername(m.email)}` : m.email}{m.role === "waiter" ? (m.on_shift ? " · em turno" : " · fora do turno") : ""}</small>
+                  <b>{m.name || m.email.split("@")[0]}{m.user_id === me ? ` (${t("você")})` : ""}</b>
+                  <small>{staffUsername(m.email) ? `${t("usuário")}: ${staffUsername(m.email)}` : m.email}{m.role === "waiter" ? ` · ${m.on_shift ? t("em turno") : t("fora do turno")}` : ""}</small>
                   {m.role === "waiter" && data.sectors.length > 0 && (
                     <span className="rg-quick" style={{ marginTop: 6 }}>
                       {data.sectors.map((s) => {
@@ -85,19 +87,19 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
                   )}
                 </span>
                 {editable ? (
-                  <select className="pn-select" style={{ width: "auto" }} value={m.role} disabled={busy} aria-label="Função" onChange={(e) => run("staff_update", { user_id: m.user_id, role: e.target.value }, "Função atualizada")}>
-                    {roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}
+                  <select className="pn-select" style={{ width: "auto" }} value={m.role} disabled={busy} aria-label={t("Função")} onChange={(e) => run("staff_update", { user_id: m.user_id, role: e.target.value }, "Função atualizada")}>
+                    {roles.map((r) => <option key={r} value={r}>{t(ROLE[r])}</option>)}
                   </select>
-                ) : <span className="pn-tag" style={{ alignSelf: "center" }}>{ROLE[m.role]}</span>}
+                ) : <span className="pn-tag" style={{ alignSelf: "center" }}>{t(ROLE[m.role])}</span>}
                 {editable && (
                   <div className="pn-actions" style={{ alignSelf: "center" }}>
-                    {m.role === "waiter" && <button className="pn-icon-btn" title={m.on_shift ? "Tirar do turno" : "Colocar em turno"} disabled={busy} onClick={() => run("on_shift", { user_id: m.user_id, on: !m.on_shift }, m.on_shift ? "Saiu do turno" : "Entrou no turno")}><Icon name="clock" /></button>}
-                    <button className="pn-icon-btn" title={staffUsername(m.email) ? "Novo PIN" : "Nova senha"} disabled={busy} onClick={() => {
+                    {m.role === "waiter" && <button className="pn-icon-btn" title={m.on_shift ? t("Tirar do turno") : t("Colocar em turno")} disabled={busy} onClick={() => run("on_shift", { user_id: m.user_id, on: !m.on_shift }, m.on_shift ? t("Saiu do turno") : t("Entrou no turno"))}><Icon name="clock" /></button>}
+                    <button className="pn-icon-btn" title={staffUsername(m.email) ? t("Novo PIN") : t("Nova senha")} disabled={busy} onClick={() => {
                       const pin = Boolean(staffUsername(m.email));
-                      const p = prompt(pin ? `Novo PIN para ${m.name} (6 números):` : `Nova senha para ${m.name || m.email} (mínimo 8 caracteres):`, pin ? suggestPin() : suggestPassword());
-                      if (p) run("staff_update", { user_id: m.user_id, password: p.trim() }, pin ? "PIN trocado. Passe o novo PIN para a pessoa." : "Senha trocada. Passe a nova senha para a pessoa.");
+                      const p = prompt(pin ? t("Novo PIN para {n} (6 números):", { n: m.name }) : t("Nova senha para {n} (mínimo 8 caracteres):", { n: m.name || m.email }), pin ? suggestPin() : suggestPassword());
+                      if (p) run("staff_update", { user_id: m.user_id, password: p.trim() }, pin ? t("PIN trocado. Passe o novo PIN para a pessoa.") : t("Senha trocada. Passe a nova senha para a pessoa."));
                     }}><Icon name="key" /></button>
-                    <button className="pn-icon-btn danger" title="Remover" disabled={busy} onClick={() => { if (confirm(`Remover ${m.name || m.email} da equipe? A conta dela é apagada.`)) run("staff_remove", { user_id: m.user_id }, "Pessoa removida"); }}><Icon name="trash" /></button>
+                    <button className="pn-icon-btn danger" title={t("Remover")} disabled={busy} onClick={() => { if (confirm(t("Remover {n} da equipe? A conta dela é apagada.", { n: m.name || m.email }))) run("staff_remove", { user_id: m.user_id }, "Pessoa removida"); }}><Icon name="trash" /></button>
                   </div>
                 )}
               </div>
@@ -106,18 +108,18 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
         </div>
 
         <div className="pn-card pn-form">
-          <div className="pn-card-h"><h3>Adicionar pessoa</h3></div>
+          <div className="pn-card-h"><h3>{t("Adicionar pessoa")}</h3></div>
           {created ? (
             <div className="rg-callrow rg-ready">
               <span>
-                <b>Acesso criado! Passe estes dados para {created.name}:</b>
-                <small>Entrar em <b>{created.pin ? teamLink.replace(/^https?:\/\//, "") : `${base.replace(/^https?:\/\//, "")}/painel/login`}</b></small>
-                <small>{created.pin ? "Usuário" : "E-mail"}: <b>{created.login}</b> · {created.pin ? "PIN" : "Senha"}: <b>{created.secret}</b></small>
+                <b>{t("Acesso criado! Passe estes dados para {n}:", { n: created.name })}</b>
+                <small>{t("Entrar em")} <b>{created.pin ? teamLink.replace(/^https?:\/\//, "") : `${base.replace(/^https?:\/\//, "")}/painel/login`}</b></small>
+                <small>{created.pin ? t("Usuário") : t("E-mail")}: <b>{created.login}</b> · {created.pin ? t("PIN") : t("Senha")}: <b>{created.secret}</b></small>
               </span>
               <span className="rg-quick">
-                <a className="rg-btn sm" href={`https://wa.me/?text=${encodeURIComponent(shareText(created))}`} target="_blank" rel="noopener">WhatsApp</a>
-                <button className="rg-btn sm ghost" onClick={() => copy(shareText(created), "Dados copiados")}>Copiar</button>
-                <button className="rg-btn sm ghost" onClick={() => setCreated(null)}>Ok</button>
+                <a className="rg-btn sm" href={`https://wa.me/?text=${encodeURIComponent(shareText(created))}`} target="_blank" rel="noopener">{t("WhatsApp")}</a>
+                <button className="rg-btn sm ghost" onClick={() => copy(shareText(created), "Dados copiados")}>{t("Copiar")}</button>
+                <button className="rg-btn sm ghost" onClick={() => setCreated(null)}>{t("Ok")}</button>
               </span>
             </div>
           ) : (
@@ -134,21 +136,21 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
               }
             }}>
               <div className="pn-form-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-                <label><span>Nome</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, username: form.userEdited ? form.username : normUsername(e.target.value.split(" ")[0] ?? "") })} maxLength={40} required placeholder="Ex.: Carla" /></label>
+                <label><span>{t("Nome")}</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, username: form.userEdited ? form.username : normUsername(e.target.value.split(" ")[0] ?? "") })} maxLength={40} required placeholder={t("Ex.: Carla")} /></label>
                 {usesPin ? <>
-                  <label><span>Usuário</span><input value={form.username} onChange={(e) => setForm({ ...form, username: normUsername(e.target.value), userEdited: true })} required minLength={2} maxLength={24} placeholder="carla" autoComplete="off" autoCapitalize="none" /></label>
-                  <label><span>PIN (6 números)</span><input value={form.pin} onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "").slice(0, 6) })} required pattern="\d{6}" inputMode="numeric" autoComplete="off" /></label>
+                  <label><span>{t("Usuário")}</span><input value={form.username} onChange={(e) => setForm({ ...form, username: normUsername(e.target.value), userEdited: true })} required minLength={2} maxLength={24} placeholder="carla" autoComplete="off" autoCapitalize="none" /></label>
+                  <label><span>{t("PIN (6 números)")}</span><input value={form.pin} onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "").slice(0, 6) })} required pattern="\d{6}" inputMode="numeric" autoComplete="off" /></label>
                 </> : <>
-                  <label><span>E-mail</span><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required placeholder="gerente@email.com" autoComplete="off" /></label>
-                  <label><span>Senha</span><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required autoComplete="new-password" /></label>
+                  <label><span>{t("E-mail")}</span><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required placeholder="gerente@email.com" autoComplete="off" /></label>
+                  <label><span>{t("Senha")}</span><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required autoComplete="new-password" /></label>
                 </>}
-                <label><span>Função</span>
+                <label><span>{t("Função")}</span>
                   <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
-                    {roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}
+                    {roles.map((r) => <option key={r} value={r}>{t(ROLE[r])}</option>)}
                   </select>
                 </label>
               </div>
-              <p className="pn-help">{ROLE_HELP[form.role as Exclude<Role, "owner">]}</p>
+              <p className="pn-help">{t(ROLE_HELP[form.role as Exclude<Role, "owner">])}</p>
               {form.role === "waiter" && data.sectors.length > 0 && (
                 <div className="rg-quick">
                   {data.sectors.map((s) => {
@@ -157,7 +159,7 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
                   })}
                 </div>
               )}
-              <button className="pn-btn" disabled={busy}><Icon name="plus" /><span>Criar acesso</span></button>
+              <button className="pn-btn" disabled={busy}><Icon name="plus" /><span>{t("Criar acesso")}</span></button>
             </form>
           )}
         </div>
@@ -165,37 +167,37 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
 
       <div style={{ display: "grid", gap: 16 }}>
         <div className="pn-card pn-form">
-          <div className="pn-card-h"><h3>Distribuição das mesas</h3></div>
+          <div className="pn-card-h"><h3>{t("Distribuição das mesas")}</h3></div>
           {([
             ["rotation", "Rodízio", "A mesa nova vai para o garçom em turno com menos mesas abertas."],
             ["sector", "Por praça", "Cada garçom atende as mesas das praças dele. Se ninguém da praça está em turno, vale o rodízio."],
           ] as const).map(([id, title, help]) => (
             <label key={id} className="rg-check" style={{ alignItems: "flex-start", gap: 10, color: "var(--ink)", fontWeight: 500 }}>
               <input type="radio" name="assign" checked={assign === id} disabled={busy} onChange={async () => { setAssign(id); await run("settings", { assignment_mode: id }, "Distribuição salva"); }} style={{ marginTop: 2 }} />
-              <span style={{ display: "grid", gap: 2 }}><b>{title}</b><small className="rg-muted" style={{ fontWeight: 400 }}>{help}</small></span>
+              <span style={{ display: "grid", gap: 2 }}><b>{t(title)}</b><small className="rg-muted" style={{ fontWeight: 400 }}>{t(help)}</small></span>
             </label>
           ))}
-          <p className="pn-help">Chamados sem resposta em 3 minutos são avisados a todos os garçons em turno.</p>
+          <p className="pn-help">{t("Chamados sem resposta em 3 minutos são avisados a todos os garçons em turno.")}</p>
         </div>
 
         <div className="pn-card pn-form">
-          <div className="pn-card-h"><h3>Telas de preparo</h3></div>
-          <p className="pn-help">Cada categoria do cardápio vai para uma tela: os drinks no bar, os pratos na cozinha.</p>
+          <div className="pn-card-h"><h3>{t("Telas de preparo")}</h3></div>
+          <p className="pn-help">{t("Cada categoria do cardápio vai para uma tela: os drinks no bar, os pratos na cozinha.")}</p>
           {data.stations.map((s) => (
             <div key={s.id} className="pn-inline-form">
-              <input defaultValue={s.name} maxLength={30} aria-label="Nome da tela" onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== s.name) run("station_rename", { id: s.id, name: v }, "Tela renomeada"); }} />
-              <button type="button" className="pn-icon-btn danger" title="Apagar tela" disabled={busy} onClick={() => { if (confirm(`Apagar a tela "${s.name}"?`)) run("station_delete", { id: s.id }, "Tela apagada"); }}><Icon name="trash" /></button>
+              <input defaultValue={s.name} maxLength={30} aria-label={t("Nome da tela")} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== s.name) run("station_rename", { id: s.id, name: v }, "Tela renomeada"); }} />
+              <button type="button" className="pn-icon-btn danger" title={t("Apagar tela")} disabled={busy} onClick={() => { if (confirm(t("Apagar a tela \"{n}\"?", { n: s.name }))) run("station_delete", { id: s.id }, "Tela apagada"); }}><Icon name="trash" /></button>
             </div>
           ))}
           <form className="pn-inline-form" onSubmit={async (e) => { e.preventDefault(); if (await run("station_add", { name: stationName }, "Tela criada")) setStationName(""); }}>
-            <input value={stationName} onChange={(e) => setStationName(e.target.value)} placeholder="Nova tela (ex.: Bar, Sobremesas)" maxLength={30} required />
+            <input value={stationName} onChange={(e) => setStationName(e.target.value)} placeholder={t("Nova tela (ex.: Bar, Sobremesas)")} maxLength={30} required />
             <button className="pn-btn" disabled={busy}><Icon name="plus" /></button>
           </form>
           {data.stations.length > 0 && data.categories.map((c) => (
             <label key={c.id} style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
               <span style={{ color: "var(--ink)", fontWeight: 500 }}>{c.name}</span>
               <select style={{ width: "auto" }} value={c.station_id ?? ""} disabled={busy} onChange={(e) => run("category_station", { category_id: c.id, station_id: e.target.value }, "Salvo")}>
-                <option value="">{data.stations[0].name} (padrão)</option>
+                <option value="">{data.stations[0].name} ({t("padrão")})</option>
                 {data.stations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
@@ -203,15 +205,15 @@ export function EquipeEditor({ me, myRole, mode, base, slug }: { me: string; myR
         </div>
 
         <div className="pn-card">
-          <div className="pn-card-h"><h3>Telas da equipe</h3></div>
+          <div className="pn-card-h"><h3>{t("Telas da equipe")}</h3></div>
           <div className="pn-todo">
-            <li><span className="pn-check"><Icon name="bell" /></span><span><b>App do garçom</b> · {base.replace(/^https?:\/\//, "")}/garcom<br /><small className="rg-muted">No celular. Dá para instalar na tela de início e receber avisos.</small></span></li>
-            <li><span className="pn-check"><Icon name="flame" /></span><span><b>Cozinha / bar</b> · {base.replace(/^https?:\/\//, "")}/cozinha<br /><small className="rg-muted">Num tablet ou TV na cozinha. Escolha a tela (Cozinha, Bar) no topo.</small></span></li>
+            <li><span className="pn-check"><Icon name="bell" /></span><span><b>{t("App do garçom")}</b> · {base.replace(/^https?:\/\//, "")}/garcom<br /><small className="rg-muted">{t("No celular. Dá para instalar na tela de início e receber avisos.")}</small></span></li>
+            <li><span className="pn-check"><Icon name="flame" /></span><span><b>{t("Cozinha / bar")}</b> · {base.replace(/^https?:\/\//, "")}/cozinha<br /><small className="rg-muted">{t("Num tablet ou TV na cozinha. Escolha a tela (Cozinha, Bar) no topo.")}</small></span></li>
           </div>
-          <p className="pn-help" style={{ marginTop: 10 }}>Link de entrada da equipe (usuário + PIN). Cada um cai direto na sua tela:</p>
+          <p className="pn-help" style={{ marginTop: 10 }}>{t("Link de entrada da equipe (usuário + PIN). Cada um cai direto na sua tela:")}</p>
           <div className="pn-inline-form" style={{ marginTop: 8 }}>
-            <input readOnly value={teamLink} onFocus={(e) => e.currentTarget.select()} aria-label="Link de entrada da equipe" />
-            <button type="button" className="pn-btn" onClick={() => copy(teamLink, "Link copiado")}>Copiar</button>
+            <input readOnly value={teamLink} onFocus={(e) => e.currentTarget.select()} aria-label={t("Link de entrada da equipe")} />
+            <button type="button" className="pn-btn" onClick={() => copy(teamLink, "Link copiado")}>{t("Copiar")}</button>
           </div>
         </div>
       </div>

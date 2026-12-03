@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/app/painel/(app)/icons";
 import { act, fmt, parseMoney, since, useLive, useNow, type Realtime } from "./client";
@@ -25,6 +26,7 @@ const PAY = { pix: "Pix", card: "Cartão", cash: "Dinheiro" } as const;
  * pagos (con o sin 10%), dividir y cerrar. Lo usan el app del garçom y el Salão del painel.
  */
 export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: string; role: string; rt: Realtime; onClose: () => void; toast: (m: string) => void }) {
+  const t = useT();
   const { data: d, error, reload } = useLive<Detail>({ view: "table", id: tableId }, 4000, rt);
   const now = useNow();
   const boss = role === "owner" || role === "manager" || role === "cashier";
@@ -41,8 +43,8 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
 
   async function run(op: string, data: Record<string, unknown>, ok?: string) {
     setBusy(true);
-    try { await act(op, data); if (ok) toast(ok); await reload(); return true; }
-    catch (e) { toast((e as Error).message); return false; }
+    try { await act(op, data); if (ok) toast(t(ok)); await reload(); return true; }
+    catch (e) { toast(t((e as Error).message)); return false; }
     finally { setBusy(false); }
   }
 
@@ -53,40 +55,40 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
 
   async function closeTable() {
     if (!d?.session) return;
-    const warn = [due > 0 && `ainda faltam ${fmt(due)}`, pending && `${pending} ${pending === 1 ? "item ainda não saiu" : "itens ainda não saíram"} da cozinha`].filter(Boolean).join(" e ");
-    if (warn && !confirm(`Mesa ${d.table.label}: ${warn}. Fechar mesmo assim?`)) return;
-    if (await run("close", { session_id: d.session.id }, `Mesa ${d.table.label} fechada`)) onClose();
+    const warn = [due > 0 && t("ainda faltam {v}", { v: fmt(due) }), pending && t(pending === 1 ? "1 item ainda não saiu da cozinha" : "{n} itens ainda não saíram da cozinha", { n: pending })].filter(Boolean).join(` ${t("e")} `);
+    if (warn && !confirm(t("Mesa {n}: {w}. Fechar mesmo assim?", { n: d.table.label, w: warn }))) return;
+    if (await run("close", { session_id: d.session.id }, t("Mesa {n} fechada", { n: d.table.label }))) onClose();
   }
 
   return (
-    <div className="rg-sheet-wrap" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal aria-label={d ? `Mesa ${d.table.label}` : "Mesa"}>
+    <div className="rg-sheet-wrap" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} role="dialog" aria-modal aria-label={d ? t("Mesa {n}", { n: d.table.label }) : t("Mesa")}>
       <div className="rg-sheet">
         <header className="rg-sheet-h">
           <div>
-            <h2>Mesa {d?.table.label ?? "…"}</h2>
+            <h2>{t("Mesa {n}", { n: d?.table.label ?? "…" })}</h2>
             <small>
-              {!d ? "Carregando…" : !d.session ? "Livre" : `Aberta há ${since(d.session.opened_at, now)}${d.session.waiter ? ` · ${d.session.waiter}` : " · sem garçom"}`}
+              {!d ? t("Carregando…") : !d.session ? t("Livre") : `${t("Aberta há {t}", { t: since(d.session.opened_at, now) })}${d.session.waiter ? ` · ${d.session.waiter}` : ` · ${t("sem garçom")}`}`}
             </small>
           </div>
           {boss && d?.session && (
             <select className="rg-select" style={{ width: "auto", maxWidth: 150 }} value={d.session.waiter_id ?? ""} disabled={busy}
-              onChange={(e) => run("assign", { session_id: d.session!.id, waiter_id: e.target.value }, "Garçom trocado")} aria-label="Garçom da mesa">
-              <option value="">Sem garçom</option>
+              onChange={(e) => run("assign", { session_id: d.session!.id, waiter_id: e.target.value }, "Garçom trocado")} aria-label={t("Garçom da mesa")}>
+              <option value="">{t("Sem garçom")}</option>
               {d.waiters.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           )}
-          <button className="rg-x" onClick={onClose} aria-label="Fechar"><Icon name="close" /></button>
+          <button className="rg-x" onClick={onClose} aria-label={t("Fechar")}><Icon name="close" /></button>
         </header>
 
         <div className="rg-sheet-b">
-          {error && <p className="rg-err">{error}</p>}
+          {error && <p className="rg-err">{t(error)}</p>}
 
           {d && d.calls.length > 0 && (
             <div className="rg-calls">
               {d.calls.map((c) => (
                 <div key={c.id} className={`rg-callrow ${c.type === "bill" ? "rg-bill" : "rg-call"}`}>
-                  <span><b>{c.type === "bill" ? "Pediu a conta" : "Chamando o garçom"}</b><small>há {since(c.at, now)}{c.note ? ` · vai pagar com ${c.note}` : ""}</small></span>
-                  <button className="rg-btn sm ok" disabled={busy} onClick={() => run("resolve_call", { id: c.id }, "Chamado atendido")}>Atendido</button>
+                  <span><b>{c.type === "bill" ? t("Pediu a conta") : t("Chamando o garçom")}</b><small>{t("há {t}", { t: since(c.at, now) })}{c.note ? ` · ${t("vai pagar com {m}", { m: t(c.note) })}` : ""}</small></span>
+                  <button className="rg-btn sm ok" disabled={busy} onClick={() => run("resolve_call", { id: c.id }, "Chamado atendido")}>{t("Atendido")}</button>
                 </div>
               ))}
             </div>
@@ -103,19 +105,19 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
               }} />
           ) : (
             <>
-              {d && !d.tabs.length && <p className="rg-empty">{d.session ? "Mesa aberta, mas ainda sem pedidos." : "Mesa livre. Lance um pedido para abrir."}</p>}
-              {d?.tabs.map((t) => (
-                <div key={t.id || "mesa"} className="rg-tab">
-                  <div className="rg-tab-h"><span>{t.label}<small> · {((c) => `${c} ${c === 1 ? "item" : "itens"}`)(t.items.filter((x) => x.status !== "canceled").reduce((n, x) => n + x.qty, 0))}</small></span><span>{fmt(t.subtotal)}</span></div>
-                  {t.items.map((i) => (
+              {d && !d.tabs.length && <p className="rg-empty">{d.session ? t("Mesa aberta, mas ainda sem pedidos.") : t("Mesa livre. Lance um pedido para abrir.")}</p>}
+              {d?.tabs.map((tb) => (
+                <div key={tb.id || "mesa"} className="rg-tab">
+                  <div className="rg-tab-h"><span>{tb.label}<small> · {((c) => t(c === 1 ? "1 item" : "{n} itens", { n: c }))(tb.items.filter((x) => x.status !== "canceled").reduce((n, x) => n + x.qty, 0))}</small></span><span>{fmt(tb.subtotal)}</span></div>
+                  {tb.items.map((i) => (
                     <div key={i.id} className={`rg-item is-${i.status}`}>
                       <span className="q">{i.qty}</span>
-                      <span className="n"><b>{i.name}</b>{i.notes && <em>“{i.notes}”</em>}<small>{fmt(i.qty * i.unit_price_cents)} · há {since(i.at, now)}</small></span>
+                      <span className="n"><b>{i.name}</b>{i.notes && <em>“{i.notes}”</em>}<small>{fmt(i.qty * i.unit_price_cents)} · {t("há {t}", { t: since(i.at, now) })}</small></span>
                       <span className="side">
-                        <span className={`rg-chip ${i.status}`}>{STATUS[i.status]}</span>
-                        {i.status === "ready" && <button className="rg-ib ok" title="Marcar como entregue" aria-label={`Entregue: ${i.name}`} disabled={busy} onClick={() => run("item_status", { ids: [i.id], status: "delivered" }, "Marcado como entregue")}><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" /></svg></button>}
+                        <span className={`rg-chip ${i.status}`}>{t(STATUS[i.status])}</span>
+                        {i.status === "ready" && <button className="rg-ib ok" title={t("Marcar como entregue")} aria-label={`${t("Entregue")}: ${i.name}`} disabled={busy} onClick={() => run("item_status", { ids: [i.id], status: "delivered" }, "Marcado como entregue")}><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" /></svg></button>}
                         {i.status !== "delivered" && i.status !== "canceled" && (boss || i.status === "queued") && (
-                          <button className="rg-ib danger" title="Cancelar item" aria-label={`Cancelar ${i.name}`} disabled={busy} onClick={() => { if (confirm(`Cancelar ${i.qty}× ${i.name}?`)) run("item_status", { ids: [i.id], status: "canceled" }, "Item cancelado"); }}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                          <button className="rg-ib danger" title={t("Cancelar item")} aria-label={`${t("Cancelar")} ${i.name}`} disabled={busy} onClick={() => { if (confirm(`${t("Cancelar")} ${i.qty}× ${i.name}?`)) run("item_status", { ids: [i.id], status: "canceled" }, "Item cancelado"); }}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
                         )}
                       </span>
                     </div>
@@ -125,26 +127,26 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
 
               {d?.session && d.tabs.length > 0 && (
                 <div className="rg-block">
-                  <h4>Conta</h4>
+                  <h4>{t("Conta")}</h4>
                   <div className="rg-money">
-                    <div><span>Consumo</span><b>{fmt(d.totals.subtotal)}</b></div>
+                    <div><span>{t("Consumo")}</span><b>{fmt(d.totals.subtotal)}</b></div>
                     {d.fee_pct > 0 && (
                       <div>
-                        <label className="rg-check"><input type="checkbox" checked={withFee} onChange={(e) => setWithFee(e.target.checked)} />Serviço ({d.fee_pct}%)</label>
+                        <label className="rg-check"><input type="checkbox" checked={withFee} onChange={(e) => setWithFee(e.target.checked)} />{t("Serviço")} ({d.fee_pct}%)</label>
                         <b>{withFee ? fmt(d.totals.fee) : "—"}</b>
                       </div>
                     )}
-                    <div className="big"><span>Total</span><b>{fmt(total)}</b></div>
+                    <div className="big"><span>{t("Total")}</span><b>{fmt(total)}</b></div>
                     {d.payments.map((p) => (
                       <div key={p.id}>
-                        <span>Pago · {PAY[p.method]} <small className="rg-muted">{since(p.at, now)}</small></span>
+                        <span>{t("Pago")} · {t(PAY[p.method])} <small className="rg-muted">{since(p.at, now)}</small></span>
                         <span className="rg-row" style={{ gap: 6 }}>
                           <b>− {fmt(p.amount_cents)}</b>
-                          {boss && <button className="rg-x" style={{ width: 28, height: 28 }} aria-label="Apagar pagamento" disabled={busy} onClick={() => { if (confirm("Apagar este pagamento?")) run("payment_remove", { id: p.id }, "Pagamento apagado"); }}><Icon name="close" /></button>}
+                          {boss && <button className="rg-x" style={{ width: 28, height: 28 }} aria-label={t("Apagar pagamento")} disabled={busy} onClick={() => { if (confirm(t("Apagar este pagamento?"))) run("payment_remove", { id: p.id }, "Pagamento apagado"); }}><Icon name="close" /></button>}
                         </span>
                       </div>
                     ))}
-                    {d.payments.length > 0 && <div className="big due"><span>{due > 0 ? "Falta pagar" : "Tudo pago"}</span><b>{fmt(due)}</b></div>}
+                    {d.payments.length > 0 && <div className="big due"><span>{due > 0 ? t("Falta pagar") : t("Tudo pago")}</span><b>{fmt(due)}</b></div>}
                   </div>
                 </div>
               )}
@@ -154,9 +156,9 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
 
         {mode === "view" && d && (
           <footer className="rg-sheet-f">
-            <button className="rg-btn ghost" disabled={busy} onClick={() => setMode("order")}><Icon name="plus" />Pedido</button>
-            {d.session && d.tabs.length > 0 && due > 0 && <button className="rg-btn ghost" disabled={busy} onClick={() => setMode("pay")}><Icon name="cash" />Pagamento</button>}
-            {d.session && <button className="rg-btn" disabled={busy} onClick={closeTable}><Icon name="check" />Fechar mesa</button>}
+            <button className="rg-btn ghost" disabled={busy} onClick={() => setMode("order")}><Icon name="plus" />{t("Pedido")}</button>
+            {d.session && d.tabs.length > 0 && due > 0 && <button className="rg-btn ghost" disabled={busy} onClick={() => setMode("pay")}><Icon name="cash" />{t("Pagamento")}</button>}
+            {d.session && <button className="rg-btn" disabled={busy} onClick={closeTable}><Icon name="check" />{t("Fechar mesa")}</button>}
           </footer>
         )}
       </div>
@@ -166,6 +168,7 @@ export function TableSheet({ tableId, role, rt, onClose, toast }: { tableId: str
 
 /** cobro manual: forma de pago, valor (total, por comanda o dividido) */
 function PayForm({ d, due, withFee, busy, onCancel, onPay }: { d: Detail; due: number; withFee: boolean; busy: boolean; onCancel: () => void; onPay: (m: "pix" | "card" | "cash", amount: number) => void }) {
+  const t = useT();
   const [method, setMethod] = useState<"pix" | "card" | "cash">("pix");
   const [value, setValue] = useState((due / 100).toFixed(2).replace(".", ","));
   const [split, setSplit] = useState(2);
@@ -175,26 +178,26 @@ function PayForm({ d, due, withFee, busy, onCancel, onPay }: { d: Detail; due: n
   const change = method === "cash" && amount > due ? amount - due : 0;
   return (
     <div className="rg-pay">
-      <div className="rg-block"><h4>Registrar pagamento <span className="rg-muted" style={{ textTransform: "none" }}>falta {fmt(due)}</span></h4></div>
-      <div className="rg-seg" role="radiogroup" aria-label="Forma de pagamento">
-        {(["pix", "card", "cash"] as const).map((m) => <button key={m} className={method === m ? "on" : ""} role="radio" aria-checked={method === m} onClick={() => setMethod(m)}>{PAY[m]}</button>)}
+      <div className="rg-block"><h4>{t("Registrar pagamento")} <span className="rg-muted" style={{ textTransform: "none" }}>{t("falta {v}", { v: fmt(due) })}</span></h4></div>
+      <div className="rg-seg" role="radiogroup" aria-label={t("Forma de pagamento")}>
+        {(["pix", "card", "cash"] as const).map((m) => <button key={m} className={method === m ? "on" : ""} role="radio" aria-checked={method === m} onClick={() => setMethod(m)}>{t(PAY[m])}</button>)}
       </div>
-      <label className="rg-block"><span className="rg-muted" style={{ fontSize: 13, fontWeight: 600 }}>Valor recebido (R$)</span>
+      <label className="rg-block"><span className="rg-muted" style={{ fontSize: 13, fontWeight: 600 }}>{t("Valor recebido (R$)")}</span>
         <input className="rg-input" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
       </label>
       <div className="rg-quick">
-        <button className="rg-btn sm ghost" onClick={() => set(due)}>Tudo ({fmt(due)})</button>
-        {d.tabs.length > 1 && d.tabs.map((t) => <button key={t.id || "m"} className="rg-btn sm ghost" onClick={() => set(Math.round(t.subtotal * feeMul))}>{t.label} ({fmt(Math.round(t.subtotal * feeMul))})</button>)}
+        <button className="rg-btn sm ghost" onClick={() => set(due)}>{t("Tudo")} ({fmt(due)})</button>
+        {d.tabs.length > 1 && d.tabs.map((tb) => <button key={tb.id || "m"} className="rg-btn sm ghost" onClick={() => set(Math.round(tb.subtotal * feeMul))}>{tb.label} ({fmt(Math.round(tb.subtotal * feeMul))})</button>)}
       </div>
       <div className="rg-row">
-        <span className="rg-muted" style={{ fontSize: 13.5 }}>Dividir o que falta por</span>
-        <div className="rg-qty"><button onClick={() => setSplit(Math.max(2, split - 1))} aria-label="Menos">−</button><b>{split}</b><button onClick={() => setSplit(Math.min(30, split + 1))} aria-label="Mais">+</button></div>
-        <button className="rg-btn sm ghost" onClick={() => set(Math.ceil(due / split))}>{fmt(Math.ceil(due / split))} cada</button>
+        <span className="rg-muted" style={{ fontSize: 13.5 }}>{t("Dividir o que falta por")}</span>
+        <div className="rg-qty"><button onClick={() => setSplit(Math.max(2, split - 1))} aria-label={t("Menos")}>−</button><b>{split}</b><button onClick={() => setSplit(Math.min(30, split + 1))} aria-label={t("Mais")}>+</button></div>
+        <button className="rg-btn sm ghost" onClick={() => set(Math.ceil(due / split))}>{fmt(Math.ceil(due / split))} {t("cada")}</button>
       </div>
-      {change > 0 && <p className="rg-muted" style={{ fontSize: 14 }}>Troco: <b style={{ color: "var(--ink)" }}>{fmt(change)}</b></p>}
+      {change > 0 && <p className="rg-muted" style={{ fontSize: 14 }}>{t("Troco:")} <b style={{ color: "var(--ink)" }}>{fmt(change)}</b></p>}
       <div className="rg-row">
-        <button className="rg-btn ghost" onClick={onCancel} disabled={busy}>Voltar</button>
-        <button className="rg-btn" style={{ flex: 1 }} disabled={busy || amount <= 0} onClick={() => onPay(method, method === "cash" ? Math.min(amount, due) : amount)}>Registrar {fmt(method === "cash" ? Math.min(amount, due) : amount)}</button>
+        <button className="rg-btn ghost" onClick={onCancel} disabled={busy}>{t("Voltar")}</button>
+        <button className="rg-btn" style={{ flex: 1 }} disabled={busy || amount <= 0} onClick={() => onPay(method, method === "cash" ? Math.min(amount, due) : amount)}>{t("Registrar")} {fmt(method === "cash" ? Math.min(amount, due) : amount)}</button>
       </div>
     </div>
   );
@@ -202,6 +205,7 @@ function PayForm({ d, due, withFee, busy, onCancel, onPay }: { d: Detail; due: n
 
 /** lanzar un pedido por el cliente (el garçom anota en el celular) */
 function OrderPicker({ table, busy, onCancel, onSend }: { table: Detail; busy: boolean; onCancel: () => void; onSend: (tab: string, lines: { product_id: string; qty: number; notes: string }[]) => void }) {
+  const t = useT();
   const { data: menu } = useLive<Menu>({ view: "menu" }, 60000);
   const [cat, setCat] = useState<string | null>(null);
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -215,11 +219,11 @@ function OrderPicker({ table, busy, onCancel, onSend }: { table: Detail; busy: b
   return (
     <div className="rg-picker">
       <div className="rg-block">
-        <h4>Lançar pedido</h4>
-        <input className="rg-input" list="rg-tabs" placeholder={`Comanda (ex.: nome do cliente) · vazio = Mesa ${table.table.label}`} value={tab} maxLength={30} onChange={(e) => setTab(e.target.value)} />
-        <datalist id="rg-tabs">{table.tabs.map((t) => <option key={t.id || "m"} value={t.label} />)}</datalist>
+        <h4>{t("Lançar pedido")}</h4>
+        <input className="rg-input" list="rg-tabs" placeholder={t("Comanda (ex.: nome do cliente) · vazio = Mesa {n}", { n: table.table.label })} value={tab} maxLength={30} onChange={(e) => setTab(e.target.value)} />
+        <datalist id="rg-tabs">{table.tabs.map((tb) => <option key={tb.id || "m"} value={tb.label} />)}</datalist>
       </div>
-      {!menu ? <p className="rg-empty">Carregando cardápio…</p> : (
+      {!menu ? <p className="rg-empty">{t("Carregando cardápio…")}</p> : (
         <>
           <div className="rg-cats">
             {menu.categories.map((c) => <button key={c.id} className={c.id === current ? "on" : ""} onClick={() => setCat(c.id)}>{c.name}</button>)}
@@ -229,19 +233,19 @@ function OrderPicker({ table, busy, onCancel, onSend }: { table: Detail; busy: b
               <div key={p.id} className="rg-prod" style={{ flexWrap: "wrap" }}>
                 <span><b>{p.name}</b><small>{fmt(p.price_cents)}</small></span>
                 <div className="rg-qty">
-                  {cart[p.id] ? <><button onClick={() => add(p.id, -1)} aria-label="Menos">−</button><b>{cart[p.id]}</b></> : null}
-                  <button className="add" onClick={() => add(p.id, 1)} aria-label={`Adicionar ${p.name}`}>+</button>
+                  {cart[p.id] ? <><button onClick={() => add(p.id, -1)} aria-label={t("Menos")}>−</button><b>{cart[p.id]}</b></> : null}
+                  <button className="add" onClick={() => add(p.id, 1)} aria-label={`${t("Adicionar")} ${p.name}`}>+</button>
                 </div>
-                {cart[p.id] ? <input className="rg-input" style={{ flexBasis: "100%", padding: "8px 11px", fontSize: 13.5 }} placeholder="Observação (opcional)" maxLength={140} value={notes[p.id] ?? ""} onChange={(e) => setNotes((n) => ({ ...n, [p.id]: e.target.value }))} /> : null}
+                {cart[p.id] ? <input className="rg-input" style={{ flexBasis: "100%", padding: "8px 11px", fontSize: 13.5 }} placeholder={t("Observação (opcional)")} maxLength={140} value={notes[p.id] ?? ""} onChange={(e) => setNotes((n) => ({ ...n, [p.id]: e.target.value }))} /> : null}
               </div>
             ))}
           </div>
         </>
       )}
       <div className="rg-row">
-        <button className="rg-btn ghost" onClick={onCancel} disabled={busy}>Voltar</button>
+        <button className="rg-btn ghost" onClick={onCancel} disabled={busy}>{t("Voltar")}</button>
         <button className="rg-btn" style={{ flex: 1 }} disabled={busy || !lines.length} onClick={() => onSend(tab.trim(), lines.map(([id, q]) => ({ product_id: id, qty: q, notes: notes[id] ?? "" })))}>
-          Enviar {lines.length ? `${lines.reduce((t, [, q]) => t + q, 0)} itens · ${fmt(total)}` : ""}
+          {t("Enviar")} {lines.length ? `${t("{n} itens", { n: lines.reduce((a, [, q]) => a + q, 0) })} · ${fmt(total)}` : ""}
         </button>
       </div>
     </div>

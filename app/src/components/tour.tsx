@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { firstVisible, visible } from "./side-state";
 import "./tour.css";
@@ -23,6 +24,7 @@ export function Tour({ steps, scope, user, open, onClose, prepare }: {
   /** antes de empezar (ej. abrir el menú lateral en el celular) */
   prepare?: () => void;
 }) {
+  const t = useT();
   const [list, setList] = useState<TourStep[] | null>(null);
   const [i, setI] = useState(0);
   const spot = useRef<HTMLDivElement>(null);
@@ -104,19 +106,19 @@ export function Tour({ steps, scope, user, open, onClose, prepare }: {
   if (!list || !step) return null;
   const last = i === list.length - 1;
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-label="Como funciona">
+    <div className="tour" role="dialog" aria-modal="true" aria-label={t("Como funciona")}>
       <div ref={spot} className="tour-spot none" onClick={finish} />
       <div ref={card} className="tour-card" style={{ visibility: "hidden" }} key={i}>
         <div className="tour-top">
           <span className="tour-count">{i + 1} de {list.length}</span>
-          <button className="tour-skip" onClick={finish}>Pular</button>
+          <button className="tour-skip" onClick={finish}>{t("Pular")}</button>
         </div>
-        <h3>{step.title}</h3>
-        <p>{step.body}</p>
+        <h3>{t(step.title)}</h3>
+        <p>{t(step.body)}</p>
         <div className="tour-foot">
           <span className="tour-dots" aria-hidden>{list.map((_, k) => <i key={k} className={k === i ? "on" : k < i ? "done" : ""} />)}</span>
-          {i > 0 && <button className="tour-btn ghost" onClick={() => setI(i - 1)}>Voltar</button>}
-          <button className="tour-btn" onClick={() => (last ? finish() : setI(i + 1))} autoFocus>{last ? "Entendi!" : "Próximo"}</button>
+          {i > 0 && <button className="tour-btn ghost" onClick={() => setI(i - 1)}>{t("Voltar")}</button>}
+          <button className="tour-btn" onClick={() => (last ? finish() : setI(i + 1))} autoFocus>{last ? t("Entendi!") : t("Próximo")}</button>
         </div>
       </div>
     </div>

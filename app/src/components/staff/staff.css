@@ -148,3 +148,5 @@
   .rg-calls .rg-callrow > span { flex-basis: 100%; }
   .rg-calls .rg-callrow > .rg-btn { flex: 1; height: 42px; }
 }
+.rg-more .rg-sheet-b { display: grid; gap: 12px; }
+.rg-more .rg-btn.wide { display: flex; align-items: center; justify-content: center; gap: 8px; }
