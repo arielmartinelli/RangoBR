@@ -16,6 +16,7 @@ type View = {
   me: { id: string; name: string; role: string; on_shift: boolean };
   calls: { id: string; type: "waiter" | "bill"; note: string; at: string; escalated: boolean; table: string; table_id: string }[];
   ready: { id: string; name: string; qty: number; notes: string; at: string; table: string; table_id: string }[];
+  news: { id: string; at: string; by_customer: boolean; table: string; table_id: string; summary: string }[];
   tables: FloorTable[];
   sectors: Sector[];
 };
@@ -42,6 +43,7 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
   const { data, error, reload } = useLive<View>({ view: "garcom" }, 4000, rt);
   const now = useNow();
   const toast = useStaffToast();
+  const showToast = toast.show;
   const [tab, setTab] = useState<"now" | "tables">("now");
   const [onlyMine, setOnlyMine] = useState(me.role === "waiter");
   const [open, setOpen] = useState<string | null>(null);
@@ -52,6 +54,13 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
   // celular: hoja "Mais" (tutorial, idioma, salir)
   const [more, setMore] = useState(false);
   const closeTour = useCallback(() => setTour(false), []);
+  // pedidos nuevos que ya vio (se guardan en el celular)
+  const [dismissed, setDismissed] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("rango_seen_news") ?? "[]"); } catch { return []; } });
+  const dismiss = (ids: string[]) => {
+    const next = [...new Set([...dismissed, ...ids])].slice(-200);
+    setDismissed(next);
+    try { localStorage.setItem("rango_seen_news", JSON.stringify(next)); } catch { /* sin almacenamiento */ }
+  };
 
   // primer toque: habilita el sonido de los avisos
   useEffect(() => {
@@ -63,14 +72,16 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
   // avisos con la pantalla abierta: suena y vibra cuando llega un chamado o un plato pronto
   useEffect(() => {
     if (!data) return;
-    const ids = new Set([...data.calls.map((c) => "c" + c.id), ...data.ready.map((r) => "r" + r.id)]);
+    const ids = new Set([...data.calls.map((c) => "c" + c.id), ...data.ready.map((r) => "r" + r.id), ...data.news.map((n) => "n" + n.id)]);
     if (seen.current) {
       const fresh = [...ids].filter((id) => !seen.current!.has(id));
       if (fresh.some((id) => id.startsWith("c"))) { beep("call"); vibrate([200, 100, 200]); }
       else if (fresh.length) { beep("ready"); vibrate(150); }
+      const order = data.news.find((n) => fresh.includes("n" + n.id));
+      if (order) showToast(t("Mesa {n}: pedido novo", { n: order.table }));
     }
     seen.current = ids;
-  }, [data]);
+  }, [data, t, showToast]);
 
   // estado de los avisos push (funcionan con el celular bloqueado)
   useEffect(() => {
@@ -111,7 +122,8 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
   }
 
   const onShift = data?.me.on_shift ?? false;
-  const urgent = (data?.calls.length ?? 0) + (data?.ready.length ?? 0);
+  const news = data ? data.news.filter((n) => !dismissed.includes(n.id)) : [];
+  const urgent = (data?.calls.length ?? 0) + (data?.ready.length ?? 0) + news.length;
   const readyByTable = data ? [...new Set(data.ready.map((r) => r.table_id))].map((id) => ({ id, label: data.ready.find((r) => r.table_id === id)!.table, items: data.ready.filter((r) => r.table_id === id) })) : [];
   const tables = data ? (onlyMine ? data.tables.filter((t) => t.waiter_id === me.id || (t.state !== "free" && !t.waiter_id)) : data.tables) : [];
 
@@ -160,6 +172,25 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
 
         {!data ? <p className="rg-empty">{t("Carregando…")}</p> : tab === "now" ? (
           <>
+            {news.length > 0 && (
+              <section className="rg-block">
+                <h4 style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>{t("Pedidos novos")}
+                  {news.length > 1 && <button className="rg-btn sm ghost" onClick={() => dismiss(news.map((n) => n.id))}>{t("Marcar tudo como visto")}</button>}
+                </h4>
+                <div className="rg-calls">
+                  {news.map((n) => (
+                    <div key={n.id} className="rg-callrow rg-new">
+                      <span>
+                        <b style={{ fontSize: 17 }}>{t("Mesa {n}", { n: n.table })} · {n.by_customer ? t("pedido pelo QR") : t("pedido lançado")}</b>
+                        <small>{n.summary} · {t("há {t}", { t: since(n.at, now) })}</small>
+                      </span>
+                      <button className="rg-btn sm ghost" onClick={() => { dismiss([n.id]); setOpen(n.table_id); }}>{t("Abrir")}</button>
+                      <button className="rg-btn sm" onClick={() => dismiss([n.id])}>{t("Visto")}</button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
             <section className="rg-block">
               <h4>{t("Chamados")}</h4>
               {data.calls.length ? (

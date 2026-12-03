@@ -20,6 +20,7 @@
 .rg-ready { --st: #2F9E5B; }
 .rg-call { --st: #E5484D; }
 .rg-bill { --st: #9B5DE5; }
+.rg-new { --st: #E8572A; }
 
 .rg-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
 .rg-chip.queued { background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -150,3 +151,16 @@
 }
 .rg-more .rg-sheet-b { display: grid; gap: 12px; }
 .rg-more .rg-btn.wide { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* mesa del mapa: número y cartel en la misma fila (el cartel ya no tapa el número) */
+.rg-t { container-type: inline-size; }
+.rg-t-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.rg-t .rg-t-flag { position: static; display: inline-flex; align-items: center; gap: 3px; min-width: 0; max-width: 70%; padding: 2px 7px 2px 5px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1.4; }
+.rg-t .rg-t-flag svg { flex: none; width: 12px; height: 12px; stroke-width: 2.6; }
+.rg-t .rg-t-flag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 104px) { .rg-t .rg-t-flag { padding: 3px; } .rg-t .rg-t-flag span { display: none; } }
+/* pedido nuevo o cambio en la mesa: cartelito naranja que titila suave */
+.rg-t-new { justify-self: start; max-width: 100%; padding: 2px 8px; border-radius: 99px; background: #E8572A; color: #fff; font-size: 10.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: rg-new 1.6s ease-in-out infinite; }
+.rg-t.fresh { box-shadow: inset 0 4px 0 var(--st), 0 0 0 3px color-mix(in srgb, #E8572A 45%, transparent); }
+@keyframes rg-new { 50% { opacity: .72; } }
+@media (prefers-reduced-motion: reduce) { .rg-t-new { animation: none; } }

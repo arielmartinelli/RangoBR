@@ -64,7 +64,8 @@ const sessionCalls = (rid: string) => store.list<ServiceCall>("service_calls", {
  * Elige el garçom de una mesa que se abre:
  *  - por praça: entre los garçons de turno asignados al sector de la mesa (si no hay, entre todos);
  *  - por rodízio: entre todos los de turno.
- * Gana el que tiene menos mesas abiertas y, si empatan, el que hace más que no recibe una.
+ * Gana el que tiene menos mesas abiertas; si empatan, el que tiene menos platos pendientes en ellas
+ * (en cola, preparando o listos sin entregar); y si siguen empatados, el que hace más que no recibe una.
  */
 async function pickWaiter(r: Restaurant, table: DiningTable): Promise<string | null> {
   let pool = (await listMembers(r.id)).filter((m) => m.role === "waiter" && m.on_shift);
@@ -75,8 +76,11 @@ async function pickWaiter(r: Restaurant, table: DiningTable): Promise<string | n
     if (inSector.length) pool = inSector;
   }
   const open = await openSessions(r.id);
-  const load = (id: string) => open.filter((s) => s.waiter_id === id).length;
-  pool.sort((a, b) => load(a.user_id) - load(b.user_id) || (a.last_assigned_at ?? "").localeCompare(b.last_assigned_at ?? ""));
+  const items = open.length ? await sessionItems(r.id, open.map((s) => s.id)) : [];
+  const tablesOfW = (id: string) => open.filter((s) => s.waiter_id === id);
+  const load = (id: string) => tablesOfW(id).length;
+  const pending = (id: string) => { const sids = new Set(tablesOfW(id).map((s) => s.id)); return items.filter((i) => sids.has(i.session_id) && (i.status === "queued" || i.status === "preparing" || i.status === "ready")).length; };
+  pool.sort((a, b) => load(a.user_id) - load(b.user_id) || pending(a.user_id) - pending(b.user_id) || (a.last_assigned_at ?? "").localeCompare(b.last_assigned_at ?? ""));
   return pool[0].user_id;
 }
 
@@ -137,6 +141,15 @@ async function placeOrder(r: Restaurant, table: DiningTable, tabLabel: string, l
   }
 
   const session = await openSession(r, table, waiterIfNew);
+  if (!session.waiter_id) {
+    const w = waiterIfNew ?? (await pickWaiter(r, table));
+    if (w) {
+      session.waiter_id = w;
+      await store.update("table_sessions", { id: session.id, restaurant_id: r.id }, { waiter_id: w });
+      await store.update("service_calls", { session_id: session.id, restaurant_id: r.id, status: "open" }, { waiter_id: w });
+      await store.update("members", { restaurant_id: r.id, user_id: w }, { last_assigned_at: now() });
+    }
+  }
   // freno contra pedidos repetidos sin querer o abuso del QR
   const recent = await store.list<Order>("orders", { match: { restaurant_id: r.id, session_id: session.id }, gte: { created_at: minutesAgo(1) } });
   if (source === "customer" && recent.length >= 5) fail("Muitos pedidos seguidos. Espere um minutinho ou chame o garçom.");
@@ -153,9 +166,11 @@ async function placeOrder(r: Restaurant, table: DiningTable, tabLabel: string, l
   });
   await store.insert("order_items", rows);
 
+  const summary = rows.map((x) => `${x.qty}× ${x.name}`).join(", ");
   if (source === "customer") {
-    const summary = rows.map((x) => `${x.qty}× ${x.name}`).join(", ");
     await notify(r.id, await whoToNotify(r.id, session), { title: `Mesa ${table.label} · novo pedido`, body: `${tab.label}: ${summary}`.slice(0, 180), tag: `pedido-${table.id}` });
+  } else if (session.waiter_id && by && by !== session.waiter_id) {
+    await notify(r.id, [session.waiter_id], { title: `Mesa ${table.label} · pedido lançado`, body: `${tab.label}: ${summary}`.slice(0, 180), tag: `pedido-${table.id}` });
   }
   return { session, tab, order };
 }
@@ -244,13 +259,18 @@ export type FloorTable = {
   id: string; label: string; sector_id: string | null; state: TableState;
   session_id: string | null; waiter_id: string | null; waiter: string; opened_at: string | null;
   total_cents: number; items: number; pending: number; ready: number; calls: { id: string; type: CallType; note: string; at: string; escalated: boolean }[];
+  /** último pedido de la mesa: cuándo, quién (null = el cliente por el QR) y qué */
+  last_order: { at: string; by: string | null; summary: string } | null;
 };
 
 async function floor(ctx: StaffCtx) {
   const rid = ctx.restaurant.id;
   const [tables, sectors, sessions, calls, members] = await Promise.all([tablesOf(rid), store.list<Sector>("sectors", { match: { restaurant_id: rid }, order: "position" }), openSessions(rid), sessionCalls(rid), listMembers(rid)]);
   await escalate(rid, calls, tables);
-  const items = sessions.length ? await sessionItems(rid, sessions.map((s) => s.id)) : [];
+  const [items, orders] = sessions.length
+    ? await Promise.all([sessionItems(rid, sessions.map((s) => s.id)), store.list<Order>("orders", { match: { restaurant_id: rid }, in: { session_id: sessions.map((s) => s.id) }, order: "created_at" })])
+    : [[], []];
+  const summaryOf = (orderId: string) => items.filter((i) => i.order_id === orderId && i.status !== "canceled").map((i) => `${i.qty}× ${i.name}`).join(", ");
   const out: FloorTable[] = tables.map((t) => {
     const s = sessions.find((x) => x.table_id === t.id);
     const its = s ? items.filter((i) => i.session_id === s.id && i.status !== "canceled") : [];
@@ -263,9 +283,10 @@ async function floor(ctx: StaffCtx) {
       total_cents: its.reduce((a, i) => a + i.qty * i.unit_price_cents, 0), items: its.length,
       pending: its.filter((i) => i.status === "queued" || i.status === "preparing").length, ready,
       calls: cs.map((c) => ({ id: c.id, type: c.type, note: c.note, at: c.created_at, escalated: c.escalated })),
+      last_order: (() => { const o = s ? orders.filter((x) => x.session_id === s.id).at(-1) : undefined; return o ? { at: o.created_at, by: o.created_by, summary: summaryOf(o.id) } : null; })(),
     };
   });
-  return { tables: out, sectors, sessions, items, calls, members };
+  return { tables: out, sectors, sessions, items, calls, members, orders, summaryOf };
 }
 
 /** Salão (caixa / gerente): el mapa de mesas */
@@ -294,6 +315,12 @@ export async function garcomView(ctx: StaffCtx) {
   const ready = f.items
     .filter((i) => i.status === "ready" && mine(f.sessions.find((s) => s.id === i.session_id)?.waiter_id ?? null))
     .map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: i.notes, at: i.ready_at ?? i.created_at, table: tableOf(i.session_id)?.label ?? "?", table_id: tableOf(i.session_id)?.id ?? "" }));
+  const since20 = minutesAgo(20);
+  const news = f.orders
+    .filter((o) => o.created_at >= since20 && o.created_by !== ctx.userId && mine(f.sessions.find((s) => s.id === o.session_id)?.waiter_id ?? null))
+    .map((o) => ({ id: o.id, at: o.created_at, by_customer: o.source === "customer", table: tableOf(o.session_id)?.label ?? "?", table_id: tableOf(o.session_id)?.id ?? "", summary: f.summaryOf(o.id) }))
+    .filter((o) => o.summary)
+    .reverse();
   const me = f.members.find((m) => m.user_id === ctx.userId);
   const [categories, products] = await Promise.all([
     store.list<Category>("categories", { match: { restaurant_id: ctx.restaurant.id }, order: "position" }),
@@ -301,7 +328,7 @@ export async function garcomView(ctx: StaffCtx) {
   ]);
   return {
     me: { id: ctx.userId, name: ctx.name, role: ctx.role, on_shift: me?.on_shift ?? false },
-    calls, ready,
+    calls, ready, news,
     tables: f.tables, sectors: f.sectors,
     menu: { categories: categories.map((c) => ({ id: c.id, name: c.name })), products: products.map((p) => ({ id: p.id, category_id: p.category_id, name: p.name, price_cents: p.price_cents })) },
   };

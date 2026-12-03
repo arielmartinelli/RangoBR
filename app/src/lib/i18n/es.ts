@@ -655,6 +655,14 @@ export const ES: Record<string, string> = {
   "Conta:": "Cuenta:",
   "Cozinha": "Cocina",
   "Entrar no painel": "Entrar al panel",
+  // pedidos nuevos (salón y app del mozo)
+  "Pedido novo": "Pedido nuevo",
+  "Pedidos novos": "Pedidos nuevos",
+  "Marcar tudo como visto": "Marcar todo como visto",
+  "pedido pelo QR": "pidió por el QR",
+  "pedido lançado": "pedido cargado",
+  "Visto": "Visto",
+  "Mesa {n}: pedido novo": "Mesa {n}: pedido nuevo",
   // editar a la vista (lápiz) y ventanitas propias
   "(opcional)": "(opcional)",
   "Editar nome": "Editar nombre",
