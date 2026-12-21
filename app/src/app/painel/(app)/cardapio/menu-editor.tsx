@@ -7,8 +7,9 @@ import { OFFLINE_MSG, safeAction } from "@/components/safe-action";
 import type { Category, Product } from "@/lib/db/types";
 import type { OptionGroup } from "@/lib/options";
 import { addCategory, deleteCategory, deleteProduct, moveCategory, moveProduct, renameCategory, saveProduct, sortProducts, toggleProduct, type FormState } from "../actions";
-import { Icon, type IconName } from "../icons";
+import { Icon } from "../icons";
 import { useToast } from "../toast";
+import { RowMenu } from "../row-menu";
 import { OptionsEditor } from "./options-editor";
 
 const fmt = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",");
@@ -125,38 +126,6 @@ export function MenuEditor({ categories, products }: { categories: Category[]; p
       )}
       {toast.node}
     </>
-  );
-}
-
-type RowAction = { icon: IconName; text: string; on: () => void; off?: boolean; danger?: boolean };
-/** botón "⋯" con las acciones de una fila: borrar ya no queda pegado a editar */
-function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    box.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
-    const away = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    addEventListener("pointerdown", away);
-    return () => removeEventListener("pointerdown", away);
-  }, [open]);
-  const onKey = (e: KeyboardEvent) => {
-    if (!open) return;
-    if (e.key === "Escape" || e.key === "Tab") { setOpen(false); box.current?.querySelector("button")?.focus(); return; }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const list = [...box.current!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')];
-    list[(list.indexOf(document.activeElement as HTMLButtonElement) + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length]?.focus();
-  };
-  return (
-    <div className="pn-menu" ref={box} onKeyDown={onKey}>
-      <button type="button" className="pn-icon-btn" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="dots" /></button>
-      {open && (
-        <div className="pn-menu-list" role="menu">
-          {actions.map((a) => <button key={a.text} type="button" role="menuitem" className={a.danger ? "danger" : ""} disabled={a.off} onClick={() => { setOpen(false); a.on(); }}><Icon name={a.icon} />{a.text}</button>)}
-        </div>
-      )}
-    </div>
   );
 }
 

@@ -295,3 +295,4 @@ html[data-mode="dark"] .pn-menu-list button.danger { color: #FF8A73; }
 /* importes: siempre en un renglón, la letra se ajusta al ancho de la tarjeta */
 .pn-stat { container-type: inline-size; }
 .pn-stat b.cash { font-size: min(34px, 12.5cqi); line-height: 38px; white-space: nowrap; }
+.pn-menu-list.up { top: auto; bottom: calc(100% + 2px); }

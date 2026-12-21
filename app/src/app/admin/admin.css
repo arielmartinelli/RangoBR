@@ -133,3 +133,4 @@ html[data-mode="dark"] .adm-err { color: #FF8A80; }
 .pn-btn.danger { background: #C9362D; color: #fff; }
 .pn-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; filter: none; }
 .admin-app .pn-logo svg { width: 20px; height: 20px; }
+.adm-head-acts { display: flex; align-items: center; gap: 6px; }

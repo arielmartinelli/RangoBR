@@ -9,7 +9,8 @@ import { requireAdmin } from "@/lib/auth";
 import { trialEndsFrom } from "@/lib/billing";
 import { db, THEMES, type ThemeId } from "@/lib/db";
 import { initialsOf } from "@/lib/db/repo";
-import type { BillingUpdate } from "@/lib/db/types";
+import type { BillingUpdate, Restaurant } from "@/lib/db/types";
+import { brDay } from "@/lib/time";
 
 /** rutas del propio Rango: un restaurante no puede usarlas como dirección */
 const RESERVED = ["acesso", "admin", "painel", "garcom", "cozinha", "api", "icons", "themes", "demo"];
@@ -56,28 +57,38 @@ export async function ownerAccessLink(restaurantId: string): Promise<AdminState>
   return { link, restaurant: r.name, owner: owner.email || "", ownerName: owner.name || "", at: Date.now() };
 }
 
+export type AccessOp = "trial_7" | "trial_30" | "activate" | "pause" | "resume" | "cancel";
+export type AccessResult = { ok?: string; error?: string; status?: Restaurant["status"]; until?: string };
+
 /**
- * Plan y prueba de un restaurante (botones de la lista del superadmin).
- *  activate: plan pago al día · extend: 7 días más de prueba desde hoy o desde el fin actual
- *  pause: sin pagar (QR y pedidos pausados) · plan_cardapio / plan_garcom: cambia el plan
+ * Acceso de un restaurante (menú "⋯" del superadmin).
+ *  trial_7 / trial_30: suma días de prueba desde hoy, o desde el fin actual si todavía no venció
+ *  activate: plan pago al día · pause / cancel: QR y pedidos paran, no se borra nada
+ *  resume: vuelve a como estaba antes de la pausa (en prueba si le quedaban días; si no tenía fecha, pagando)
  */
-export async function setBilling(f: FormData): Promise<void> {
+export async function setAccess(id: string, op: AccessOp): Promise<AccessResult> {
   await requireAdmin();
-  const id = String(f.get("id") ?? "");
-  const op = String(f.get("op") ?? "");
   const r = (await db.listAllRestaurants()).find((x) => x.id === id);
-  if (!r) return;
-  let patch: BillingUpdate | null = null;
-  if (op === "activate") patch = { status: "active", trial_ends_at: null };
-  else if (op === "extend") {
-    const from = r.status === "trial" && r.trial_ends_at && new Date(r.trial_ends_at) > new Date() ? new Date(r.trial_ends_at) : new Date();
-    patch = { status: "trial", trial_ends_at: trialEndsFrom(from) };
-  } else if (op === "pause") patch = { status: "past_due" };
-  else if (op === "plan_cardapio") patch = { plan: "cardapio" };
-  else if (op === "plan_garcom") patch = { plan: "garcom" };
-  if (!patch) return;
+  if (!r) return { error: "Restaurante não encontrado." };
+  const end = r.trial_ends_at ? new Date(r.trial_ends_at) : null, now = new Date(), left = end !== null && end > now;
+  let patch: BillingUpdate, ok: string;
+  switch (op) {
+    case "trial_7": case "trial_30":
+      patch = { status: "trial", trial_ends_at: new Date((left ? end : now).getTime() + (op === "trial_7" ? 7 : 30) * 86_400_000).toISOString() };
+      ok = "{r}: teste até {d}."; break;
+    case "activate": patch = { status: "active", trial_ends_at: null }; ok = "{r} está ativo, com plano pago."; break;
+    case "pause": patch = { status: "past_due" }; ok = "{r} está pausado."; break;
+    case "cancel": patch = { status: "canceled" }; ok = "{r} está cancelado."; break;
+    case "resume":
+      if (end && !left) return { error: "O teste já venceu. Renove o teste ou marque como pagando." };
+      patch = { status: left ? "trial" : "active" }; ok = "{r} está no ar de novo."; break;
+    default: return { error: "Ação inválida." };
+  }
   await db.updateBilling(id, patch);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
+  revalidatePath(`/${r.slug}`);
+  const until = patch.trial_ends_at ?? (patch.status === "trial" ? r.trial_ends_at : null);
+  return { ok, status: patch.status, until: until ? brDay(until) : undefined };
 }
 
 const STATUSES = ["trial", "active", "past_due", "canceled"] as const;

@@ -13,10 +13,10 @@
       async intro(app) {
         $$(".home-decor i", app).forEach((t, i) => {
           const r = Math.floor(i / 7), c = i % 7;
-          t.style.setProperty("--d", (r + c) * 55 + "ms");
+          t.style.setProperty("--d", (r + c) * 36 + "ms");
           t.classList.add("flip");
         });
-        await sleep(450);
+        await sleep(240);
       },
 
       // el plato vuela al vaso y el chopp sube con burbujas
@@ -95,13 +95,13 @@
         const tiles = $$("i", o);
         await Promise.all(tiles.map((t, i) => {
           const r = Math.floor(i / cols), c = i % cols;
-          return anim(t, [{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0)" }], { duration: 380, delay: (r + c) * 35, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "both" });
+          return anim(t, [{ transform: "perspective(500px) rotateY(-90deg)" }, { transform: "perspective(500px) rotateY(0)" }], { duration: 380, delay: (r + c) * 35, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "both" });
         }));
         await goPanel();
         await sleep(120);
         await Promise.all(tiles.map((t, i) => {
           const r = Math.floor(i / cols), c = i % cols;
-          return anim(t, [{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }], { duration: 340, delay: (r + c) * 35, easing: "ease-in" });
+          return anim(t, [{ transform: "perspective(500px) rotateY(0)" }, { transform: "perspective(500px) rotateY(90deg)" }], { duration: 340, delay: (r + c) * 35, easing: "ease-in" });
         }));
         o.remove();
       },

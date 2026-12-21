@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { guestTable } from "@/lib/ops/service";
 import { parseOptions } from "@/lib/options";
 import { guestLang } from "@/lib/guest-lang";
-import { baseCss, THEME_META, themeCss } from "@/lib/themes";
+import { baseCss, engineJs, THEME_META, themeCss, themeJs } from "@/lib/themes";
 
 type Props = { params: Promise<{ slug: string; token: string }> };
 
@@ -51,6 +51,8 @@ export default async function TablePage({ params }: Props) {
       <link rel="stylesheet" href={THEME_META[r.theme].fonts} precedence="fonts" />
       <link rel="stylesheet" href={baseCss()} precedence="base" />
       <link rel="stylesheet" href={themeCss(r.theme)} precedence="theme" />
+      <link rel="preload" as="script" href={engineJs()} />
+      <link rel="preload" as="script" href={themeJs(r.theme)} />
       <ThemeMount theme={r.theme} data={data} table={table.label} lang={guestLang(await headers())} orderApi={`/api/mesa/${r.slug}/${token}`} />
       {isDemo && <DemoBack lang={lang} />}
     </>

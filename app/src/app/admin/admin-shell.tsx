@@ -24,7 +24,7 @@ const STEPS: TourStep[] = [
   { title: "Superadmin do Rango", body: "Daqui você cria os restaurantes, manda o acesso para os donos e controla o teste e o plano de cada um." },
   { target: '[data-tour="/admin/novo"]', title: "1. Crie o restaurante", body: "Só o básico: nome, dono e e-mail. Começa um teste grátis de 7 dias." },
   { target: '[data-tour="invite"]', title: "2. Mande o link de acesso", body: "O dono recebe um link para criar a própria senha. Mande por WhatsApp ou e-mail. Se perder, gere outro aqui." },
-  { target: '[data-tour="edit"]', title: "3. Editar tudo", body: "Em Editar você muda nome, endereço, tema, plano e teste, pausa ou ativa o restaurante, e também pode apagá-lo." },
+  { target: '[data-tour="edit"]', title: "3. Editar tudo", body: "Em Editar você muda nome, endereço, tema e plano, e também pode apagá-lo. No botão ⋯ você renova o teste, pausa ou reativa com um toque." },
   { target: '[data-tour="filters"]', title: "Filtros", body: "Veja só os que estão em teste, pagando ou vencidos. O número mostra quantos tem em cada um." },
   { target: '[data-tour="painel"]', title: "Entrar como o restaurante", body: "Abra o painel de qualquer restaurante para ajudar a configurar." },
   { target: '[data-tour="help"]', title: "Sempre aqui", body: "Este tutorial fica em \"Como funciona\"." },

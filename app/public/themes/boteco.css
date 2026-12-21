@@ -9,11 +9,13 @@ body { font-family: "DM Sans", system-ui, sans-serif; }
 .device { background: var(--bg); }
 
 /* ---------- home ---------- */
-.home-decor { position: absolute; inset: 0 0 auto; height: 290px; display: grid; grid-template-columns: repeat(7, 1fr); overflow: hidden; perspective: 600px; }
+.home-decor { position: absolute; inset: 0 0 auto; height: 290px; display: grid; grid-template-columns: repeat(7, 1fr); overflow: hidden; }
 .home-decor i { aspect-ratio: 1; background: var(--tile) center/100% 100%; border: .5px solid rgba(29,78,137,.15); transform-origin: 50% 50%; }
-.booting .home-decor i { transform: rotateY(90deg); }
-.home-decor i.flip { animation: tile-in .55s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--d); }
-@keyframes tile-in { from { transform: rotateY(90deg); } }
+/* mientras carga no se ve nada: girados de canto se notaban como rayas finas */
+.booting .home-decor i:not(.flip) { opacity: 0; }
+.home-decor i.flip { animation: tile-in .6s cubic-bezier(.2,.8,.25,1) both; animation-delay: var(--d); }
+/* cada azulejo lleva su propia perspectiva: así todos giran igual, también los de los bordes */
+@keyframes tile-in { from { opacity: 0; transform: perspective(400px) rotateY(-80deg) scale(.92); } 45% { opacity: 1; } to { opacity: 1; transform: perspective(400px) rotateY(0) scale(1); } }
 .home-decor::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, var(--bg) 96%); }
 
 .home-hero { position: relative; margin: 150px 20px 0; padding: 22px 20px 20px; text-align: center; background: var(--card); border: 3px solid var(--blue); border-radius: 6px; box-shadow: 0 0 0 5px var(--card), 0 0 0 7px var(--blue), 0 18px 40px rgba(20,58,104,.25); }
@@ -157,7 +159,7 @@ body { font-family: "DM Sans", system-ui, sans-serif; }
 .fx-sino .ring { position: absolute; inset: 0; border: 4px solid var(--red); border-radius: 50%; opacity: 0; }
 .fx-sino .lbl { position: absolute; top: calc(50% + 100px); left: 0; right: 0; text-align: center; font: 22px "Alfa Slab One"; color: var(--blue); }
 
-.fx-tiles { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; perspective: 800px; place-items: stretch; }
+.fx-tiles { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; place-items: stretch; }
 .fx-tiles i { background: var(--tile) center/100% 100%; border: .5px solid rgba(29,78,137,.2); backface-visibility: hidden; }
 
 /* ---------- modo oscuro: azulejo de noche ---------- */

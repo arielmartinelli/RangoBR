@@ -1,5 +1,5 @@
 import { getT } from "@/lib/i18n/server";
-import { accessState, trialDaysLeft } from "@/lib/billing";
+import { accessState, canResume, trialDaysLeft } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { THEME_META } from "@/lib/themes";
 import { filterOf, FILTERS, type Counts } from "./filters";
@@ -12,7 +12,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const restaurants = await db.listAllRestaurants();
   const rows: AdminRow[] = restaurants.map((r) => ({
     id: r.id, name: r.name, initials: r.initials, slug: r.slug, theme: THEME_META[r.theme].name, accent: THEME_META[r.theme].accent,
-    plan: r.plan, state: accessState(r), days: trialDaysLeft(r), created: new Date(r.created_at).toLocaleDateString("pt-BR"),
+    plan: r.plan, state: accessState(r), days: trialDaysLeft(r), canResume: canResume(r), created: new Date(r.created_at).toLocaleDateString("pt-BR"),
   }));
   const counts = Object.fromEntries(FILTERS.map((x) => [x.id, rows.filter((r) => x.match(r.state)).length])) as Counts;
   const endingSoon = rows.filter((r) => r.state === "trial" && r.days !== null && r.days <= 2).length;

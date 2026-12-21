@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { accessState, trialDaysLeft } from "@/lib/billing";
+import { accessState, canResume, trialDaysLeft } from "@/lib/billing";
 import { db, THEMES } from "@/lib/db";
 import { listMembers } from "@/lib/ops/service";
 import { SITE_URL } from "@/lib/site";
@@ -18,7 +18,7 @@ export default async function AdminRestaurantPage({ params }: { params: Promise<
   return (
     <EditRestaurant
       r={{ id: r.id, name: r.name, slug: r.slug, initials: r.initials, tagline: r.tagline ?? "", theme: r.theme, plan: r.plan, status: r.status, until, created: new Date(r.created_at).toLocaleDateString("pt-BR") }}
-      state={accessState(r)} days={trialDaysLeft(r)}
+      state={accessState(r)} days={trialDaysLeft(r)} canResume={canResume(r)}
       themes={THEMES.map((th) => ({ id: th, name: THEME_META[th].name, accent: THEME_META[th].accent }))}
       owner={owner ? { name: owner.name, email: owner.email } : null}
       team={members.length}

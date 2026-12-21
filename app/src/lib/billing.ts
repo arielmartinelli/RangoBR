@@ -21,6 +21,9 @@ export function trialExpired(r: Billing, now = Date.now()): boolean {
   return r.status === "trial" && !!r.trial_ends_at && new Date(r.trial_ends_at).getTime() <= now;
 }
 
+/** ¿se puede sacar la pausa sin renovar? (no, si la prueba venció mientras tanto) */
+export const canResume = (r: { trial_ends_at?: string | null }, now = Date.now()) => !r.trial_ends_at || new Date(r.trial_ends_at).getTime() > now;
+
 /** ¿el QR y los pedidos funcionan? */
 export function isOpen(r: Billing, now = Date.now()): boolean {
   return r.status === "active" || (r.status === "trial" && !trialExpired(r, now));

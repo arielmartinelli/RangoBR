@@ -9,7 +9,7 @@ import { DEMO_RESTAURANT_ID } from "@/lib/db/seed";
 import { db, THEMES, type ThemeId } from "@/lib/db";
 import { parseOptions } from "@/lib/options";
 import { guestLang } from "@/lib/guest-lang";
-import { baseCss, THEME_META, themeCss } from "@/lib/themes";
+import { baseCss, engineJs, THEME_META, themeCss, themeJs } from "@/lib/themes";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ mesa?: string; tema?: string; preview?: string }> };
 
@@ -69,6 +69,8 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       <link rel="stylesheet" href={THEME_META[theme].fonts} precedence="fonts" />
       <link rel="stylesheet" href={baseCss()} precedence="base" />
       <link rel="stylesheet" href={themeCss(theme)} precedence="theme" />
+      <link rel="preload" as="script" href={engineJs()} />
+      <link rel="preload" as="script" href={themeJs(theme)} />
       <ThemeMount theme={theme} data={data} table={table} preview={isPreview} lang={isPreview ? "pt" : guestLang(await headers())} />
       {isDemo && <DemoBack lang={lang} />}
     </>

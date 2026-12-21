@@ -501,7 +501,7 @@ export async function resolveCall(ctx: StaffCtx, callId: string) {
 /** el equipo abre la mesa cuando llega gente (sin pedido todavía) */
 export async function openTable(ctx: StaffCtx, tableId: string) {
   must(ctx, ...FLOOR);
-  if (!isOpen(ctx.restaurant)) fail("Os pedidos estão pausados: o período de teste terminou. Fale com o dono do restaurante.");
+  if (!isOpen(ctx.restaurant)) fail("Os pedidos deste restaurante estão pausados. Fale com o dono.");
   const [table] = await store.list<DiningTable>("dining_tables", { match: { restaurant_id: ctx.restaurant.id, id: tableId } });
   if (!table) fail("Mesa não encontrada.");
   const s = await openSession(ctx.restaurant, table, ctx.role === "waiter" ? ctx.userId : undefined);
@@ -510,7 +510,7 @@ export async function openTable(ctx: StaffCtx, tableId: string) {
 
 export async function staffOrder(ctx: StaffCtx, tableId: string, tabLabel: string, lines: OrderLine[], ref: string | null = null) {
   must(ctx, ...FLOOR);
-  if (!isOpen(ctx.restaurant)) fail("Os pedidos estão pausados: o período de teste terminou. Fale com o dono do restaurante.");
+  if (!isOpen(ctx.restaurant)) fail("Os pedidos deste restaurante estão pausados. Fale com o dono.");
   const [table] = await store.list<DiningTable>("dining_tables", { match: { restaurant_id: ctx.restaurant.id, id: tableId } });
   if (!table) fail("Mesa não encontrada.");
   // si un garçom abre la mesa al lanzar el pedido, la mesa queda con él

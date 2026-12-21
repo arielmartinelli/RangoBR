@@ -5,18 +5,21 @@ import { useMemo, useState } from "react";
 import { useT } from "@/components/lang";
 import type { AccessState } from "@/lib/billing";
 import { Icon } from "../painel/(app)/icons";
+import { useToast } from "../painel/(app)/toast";
 import { AccessButton } from "./access-button";
+import { AccessMenu } from "./access-menu";
 import { FILTERS, type Counts, type FilterId } from "./filters";
 
 export type AdminRow = {
   id: string; name: string; initials: string; slug: string; theme: string; accent: string;
-  plan: "cardapio" | "garcom"; state: AccessState; days: number | null; created: string;
+  plan: "cardapio" | "garcom"; state: AccessState; days: number | null; canResume: boolean; created: string;
 };
 
 /** lista de restaurantes: buscar, filtrar por estado y entrar a editar cada uno */
 export function RestaurantList({ rows, filter, counts }: { rows: AdminRow[]; filter: FilterId; counts: Counts }) {
   const t = useT();
   const [q, setQ] = useState("");
+  const toast = useToast();
   const match = FILTERS.find((f) => f.id === filter)!.match;
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -55,11 +58,13 @@ export function RestaurantList({ rows, filter, counts }: { rows: AdminRow[]; fil
                 <a className="adm-ic" href={`/${r.slug}`} target="_blank" rel="noopener" title={t("Ver página do cliente")} aria-label={t("Ver página do cliente")}><Icon name="ext" /></a>
                 <AccessButton id={r.id} first={i === 0} compact />
                 <Link href={`/admin/r/${r.id}`} className="pn-btn ghost adm-edit" data-tour={i === 0 ? "edit" : undefined}><Icon name="edit" />{t("Editar")}</Link>
+                <AccessMenu id={r.id} name={r.name} state={r.state} canResume={r.canResume} show={toast.show} />
               </div>
             </div>
           ))}
         </div>
       )}
+      {toast.node}
     </section>
   );
 }

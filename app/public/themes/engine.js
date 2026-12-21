@@ -864,7 +864,7 @@
       app.classList.add("ready");
       $(".s-home", app).classList.add("enter");
     };
-    const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, sleep(1200)]) : Promise.resolve();
+    const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, sleep(600)]) : Promise.resolve();
     fontsReady.then(() => requestAnimationFrame(boot));
   };
 })();

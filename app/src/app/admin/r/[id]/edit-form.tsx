@@ -6,7 +6,9 @@ import { startTransition, useActionState, useEffect, useState } from "react";
 import { useT } from "@/components/lang";
 import type { AccessState } from "@/lib/billing";
 import { Icon } from "../../../painel/(app)/icons";
+import { useToast } from "../../../painel/(app)/toast";
 import { AccessButton } from "../../access-button";
+import { AccessMenu } from "../../access-menu";
 import { removeRestaurant, saveRestaurant, type AdminState } from "../../actions";
 import { StateBadge } from "../../restaurant-list";
 
@@ -24,8 +26,8 @@ const addDays = (d: string, n: number) => {
   return new Date(base.getTime() + n * 86_400_000).toISOString().slice(0, 10);
 };
 
-export function EditRestaurant({ r, state, days, themes, owner, team, site }: {
-  r: R; state: AccessState; days: number | null; themes: { id: string; name: string; accent: string }[];
+export function EditRestaurant({ r, state, days, canResume, themes, owner, team, site }: {
+  r: R; state: AccessState; days: number | null; canResume: boolean; themes: { id: string; name: string; accent: string }[];
   owner: { name: string; email: string } | null; team: number; site: string;
 }) {
   const t = useT();
@@ -33,6 +35,7 @@ export function EditRestaurant({ r, state, days, themes, owner, team, site }: {
   const [del, remove, removing] = useActionState<AdminState, FormData>(safeAction(removeRestaurant), {});
   const [status, setStatus] = useState(r.status);
   const [until, setUntil] = useState(r.until || addDays("", 7));
+  const quick = useToast();
   const [slug, setSlug] = useState(r.slug);
   const [confirm, setConfirm] = useState("");
   // aviso "Cambios guardados": se ve 2,6 s después de cada guardado
@@ -57,6 +60,8 @@ export function EditRestaurant({ r, state, days, themes, owner, team, site }: {
         <StateBadge state={state} days={days} />
         <div className="adm-head-acts">
           <a className="pn-btn ghost" href={`/${r.slug}`} target="_blank" rel="noopener"><Icon name="ext" />{t("Ver página")}</a>
+          {/* se guarda al toque; el formulario de abajo queda con el estado nuevo */}
+          <AccessMenu id={r.id} name={r.name} state={state} canResume={canResume} show={quick.show} onDone={(x) => { if (x.status) setStatus(x.status); if (x.until) setUntil(x.until); }} />
         </div>
       </header>
 
@@ -141,6 +146,7 @@ export function EditRestaurant({ r, state, days, themes, owner, team, site }: {
         </section>
       </div>
 
+      {quick.node}
       {toast && <div className="pn-toast" role="status">{toast}</div>}
     </div>
   );
