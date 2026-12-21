@@ -4,6 +4,11 @@
 -- Se puede correr más de una vez.
 -- =====================================================================
 
+-- el servidor (clave de servicio) también pasa por el control de plan y estado al guardar un restaurante:
+-- sin esto, guardar desde /admin o cambiar taxa/Pix da "permission denied for schema private"
+grant usage on schema private to service_role;
+grant execute on function private.is_platform_admin(), private.is_member(uuid), private.can_edit(uuid) to service_role;
+
 -- cobro por Pix y cómo se acepta el pedido del QR
 alter table public.restaurants add column if not exists pix_key text not null default '' check (char_length(pix_key) <= 77);
 alter table public.restaurants add column if not exists pix_name text not null default '' check (char_length(pix_name) <= 25);
