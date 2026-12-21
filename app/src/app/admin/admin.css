@@ -95,7 +95,8 @@ html[data-mode="dark"] .adm-err { color: #FF8A80; }
 @media (min-width: 900px) { .adm-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .adm-save { grid-column: 1 / -1; } }
 .adm-grid > .pn-card { min-width: 0; container-type: inline-size; }
 .adm-h3 { margin: 0 0 2px; font: 800 17px/1.2 var(--font-display); }
-.adm-2 { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.adm-2 { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; }
+.adm-2 > *, .pn-form .adm-2 :is(input, select) { width: 100%; min-width: 0; }
 .adm-slug { display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); overflow: hidden; }
 .adm-slug:focus-within { border-color: var(--accent); }
 .adm-slug > span { padding-left: 14px; font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; }
