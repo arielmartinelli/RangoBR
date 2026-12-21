@@ -4,7 +4,7 @@ import { useT } from "@/components/lang";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { act, beep, fmt, since, unlockSound, useLive, useNow, type Realtime } from "@/components/staff/client";
-import { FloorMap, Legend, type FloorTable, type Sector } from "@/components/staff/floor-map";
+import { FloorMap, type FloorTable, type Sector } from "@/components/staff/floor-map";
 import { TableSheet } from "@/components/staff/table-sheet";
 import { useStaffToast } from "@/components/staff/toast";
 
@@ -46,8 +46,8 @@ export function SalaoView({ role, rt }: { role: string; rt: Realtime }) {
     <div className="rg-salao" style={{ display: "grid", gap: 16 }}>
       <div className="pn-stats">
         <div className="pn-card pn-stat"><small>{t("Mesas ocupadas")}</small><b>{busy.length}<span className="rg-muted" style={{ fontSize: "0.5em" }}> / {data.tables.length}</span></b><span className="pn-trend">{t("{v} em aberto", { v: fmt(openTotal) })}</span></div>
-        <div className="pn-card pn-stat"><small>{t("Chamados agora")}</small><b style={calls.length ? { color: "#E5484D" } : undefined}>{calls.length}</b><span className="pn-trend">{t("{n} pedindo a conta", { n: calls.filter((c) => c.type === "bill").length })}</span></div>
-        <div className="pn-card pn-stat"><small>{t("Fechadas hoje")}</small><b>{data.today.closed}</b><span className="pn-trend">{t("{v} recebidos", { v: fmt(data.today.revenue_cents) })}</span></div>
+        <div className="pn-card pn-stat"><small>{t("Chamados agora")}</small><b style={calls.length ? { color: "#C93338" } : undefined}>{calls.length}</b><span className="pn-trend">{t("{n} pedindo a conta", { n: calls.filter((c) => c.type === "bill").length })}</span></div>
+        <div className="pn-card pn-stat"><small>{t("Recebido hoje")}</small><b className="cash">{fmt(data.today.revenue_cents)}</b><span className="pn-trend">{t(data.today.closed === 1 ? "1 mesa fechada" : "{n} mesas fechadas", { n: data.today.closed })}</span></div>
         <div className="pn-card pn-stat"><small>{t("Garçons em turno")}</small><b>{data.waiters.filter((w) => w.on_shift).length}</b><span className="pn-trend">{data.waiters.filter((w) => w.on_shift).map((w) => w.name).join(", ") || t("ninguém em turno")}</span></div>
       </div>
 
@@ -71,7 +71,6 @@ export function SalaoView({ role, rt }: { role: string; rt: Realtime }) {
       <div className="pn-card" style={{ display: "grid", gap: 16 }}>
         <div className="pn-card-h" style={{ marginBottom: 0, flexWrap: "wrap" }}>
           <h3>{t("Mapa do salão")}</h3>
-          <Legend />
         </div>
         <FloorMap tables={data.tables} sectors={data.sectors} now={now} onOpen={setOpen} />
         {!data.tables.length && role !== "cashier" && <Link className="pn-btn" href="/painel/mesas" style={{ justifySelf: "start" }}>{t("Cadastrar mesas")}</Link>}

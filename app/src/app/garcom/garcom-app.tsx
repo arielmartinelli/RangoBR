@@ -8,7 +8,8 @@ import { Tour, type TourStep } from "@/components/tour";
 import "@/components/tabbar.css";
 import { LogoMark } from "@/components/logo";
 import { act, beep, since, unlockSound, useLive, useNow, vibrate, type Realtime } from "@/components/staff/client";
-import { FloorMap, Legend, type FloorTable, type Sector } from "@/components/staff/floor-map";
+import { Sheet } from "@/components/staff/sheet";
+import { FloorMap, type FloorTable, type Sector } from "@/components/staff/floor-map";
 import { TableSheet } from "@/components/staff/table-sheet";
 import { useStaffToast } from "@/components/staff/toast";
 import { Icon } from "@/app/painel/(app)/icons";
@@ -138,7 +139,7 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
         </div>
         <button className="rg-x hide-on-phone" aria-label={t("Como funciona")} title={t("Como funciona")} data-tour="help" onClick={() => setTour(true)}><Icon name="help" /></button>
         <label className="rg-check" style={{ fontSize: 13, fontWeight: 700 }} data-tour="shift">
-          <span className="sw"><input type="checkbox" checked={onShift} disabled={!data || busy} onChange={(e) => run("on_shift", { on: e.target.checked }, e.target.checked ? t("Você entrou no turno") : t("Você saiu do turno"))} /><i style={{ background: onShift ? "#2F9E5B" : "var(--border)" }} /></span>
+          <span className="sw"><input type="checkbox" checked={onShift} disabled={!data || busy} onChange={(e) => run("on_shift", { on: e.target.checked }, e.target.checked ? t("Você entrou no turno") : t("Você saiu do turno"))} /><i style={{ background: onShift ? "#1F7A45" : "var(--border)" }} /></span>
           {onShift ? t("Em turno") : t("Fora")}
         </label>
         <LangPicker compact className="hide-on-phone" />
@@ -232,15 +233,11 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
           </>
         ) : (
           <>
-            <div className="rg-row" style={{ justifyContent: "space-between" }}>
+            <FloorMap tables={tables} sectors={data.sectors} now={now} me={me.id} onOpen={setOpen} filter={
               <div className="rg-cats">
                 <button className={onlyMine ? "on" : ""} onClick={() => setOnlyMine(true)}>{t("Minhas")}</button>
                 <button className={!onlyMine ? "on" : ""} onClick={() => setOnlyMine(false)}>{t("Todas")}</button>
-              </div>
-            </div>
-            <Legend />
-            {onlyMine && !tables.length ? <p className="rg-empty">{t("Nenhuma mesa com você agora. Veja")} <button className="rg-btn sm ghost" onClick={() => setOnlyMine(false)}>{t("todas")}</button></p>
-              : <FloorMap tables={tables} sectors={data.sectors} now={now} me={me.id} onOpen={setOpen} />}
+              </div>} />
           </>
         )}
       </div>
@@ -252,8 +249,7 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
         <button className={`tabbar-i${more ? " on" : ""}`} onClick={() => setMore(true)} data-tour="help"><Icon name="burger" /><span>{t("Mais")}</span></button>
       </nav>
       {more && (
-        <div className="rg-sheet-wrap" role="dialog" aria-modal aria-label={t("Mais")} onClick={(e) => { if (e.target === e.currentTarget) setMore(false); }}>
-          <div className="rg-sheet rg-more">
+        <Sheet label={t("Mais")} className="rg-more" onClose={() => setMore(false)}>
             <header className="rg-sheet-h"><h2>{me.name}</h2><button className="rg-x" onClick={() => setMore(false)} aria-label={t("Fechar")}><Icon name="close" /></button></header>
             <div className="rg-sheet-b">
               <button className="rg-btn ghost wide" onClick={() => { setMore(false); setTour(true); }}><Icon name="help" />{t("Como funciona")}</button>
@@ -261,8 +257,7 @@ export function GarcomApp({ restaurant, me, pushKey, rt }: { restaurant: string;
               <div className="rg-block"><h4>{t("Aparência da tela")}</h4><ModePicker className="block" /></div>
               <form action="/painel/sair" method="post"><button className="rg-btn ghost wide"><Icon name="out" />{t("Sair")}</button></form>
             </div>
-          </div>
-        </div>
+        </Sheet>
       )}
       <EnterReveal />
       <Tour steps={STEPS} scope="garcom" user={me.id} open={tour} onClose={closeTour} />

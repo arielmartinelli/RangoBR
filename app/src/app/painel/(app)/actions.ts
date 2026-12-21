@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireRestaurant, RESTAURANT_COOKIE } from "@/lib/auth";
+import { parseOptions, type OptionGroup } from "@/lib/options";
 import { db, THEMES, type ThemeId } from "@/lib/db";
 
 export type FormState = { ok?: boolean; error?: string; at?: number; values?: Record<string, string> };
@@ -109,10 +110,15 @@ export async function saveProduct(_prev: FormState, f: FormData): Promise<FormSt
   }
   if (f.get("remove_photo") === "1") photo_url = "";
 
+  let options: OptionGroup[] = [];
+  try { options = parseOptions(JSON.parse(String(f.get("options") || "[]"))); } catch { return fail("Não foi possível ler os adicionais.", f); }
+
   const input = {
     name, category_id, price_cents: price, photo_url,
     description: str(f, "description", 240),
     tag: str(f, "tag", 24),
+    allergens: str(f, "allergens", 120),
+    options,
     available: f.get("available") === "on",
   };
   try {
@@ -138,5 +144,11 @@ export async function deleteProduct(id: string) {
 export async function moveProduct(id: string, dir: -1 | 1) {
   const { restaurant } = await requireRestaurant();
   await db.moveProduct(restaurant.id, id, dir);
+  await refresh(restaurant.slug);
+}
+export async function sortProducts(ids: string[]) {
+  const { restaurant } = await requireRestaurant();
+  if (!Array.isArray(ids) || ids.length > 500) return;
+  await db.sortProducts(restaurant.id, ids.filter((x) => typeof x === "string"));
   await refresh(restaurant.slug);
 }

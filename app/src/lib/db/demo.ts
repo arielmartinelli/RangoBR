@@ -8,6 +8,7 @@ import { REMEMBER_COOKIE, withRemember } from "../remember";
 import { isOpen, trialEndsFrom } from "../billing";
 import { emptyDays, initialsOf, swapPositions, type Repo } from "./repo";
 import { demoSeed } from "./seed";
+import { brDay } from "../time";
 import type { DemoDB, SessionUser } from "./types";
 
 /**
@@ -77,7 +78,7 @@ export const demoRepo: Repo = {
     const db = await load();
     const r = db.restaurants.find((x) => x.slug === slug);
     if (!r || !isOpen(r)) return;
-    const day = now().slice(0, 10);
+    const day = brDay();
     let row = db.events.find((e) => e.restaurant_id === r.id && e.day === day);
     if (!row) { row = { restaurant_id: r.id, day, scan: 0, review_click: 0, wifi_copy: 0, menu_open: 0 }; db.events.push(row); }
     row[type]++;
@@ -172,6 +173,13 @@ export const demoRepo: Repo = {
     if (!p) return;
     const list = db.products.filter((x) => x.restaurant_id === rid && x.category_id === p.category_id);
     for (const [pid, pos] of swapPositions(list, id, dir)) list.find((x) => x.id === pid)!.position = pos;
+    await save();
+  },
+  async sortProducts(rid, ids) {
+    const db = await load();
+    const list = db.products.filter((x) => x.restaurant_id === rid && ids.includes(x.id));
+    const slots = list.map((x) => x.position).sort((a, b) => a - b);
+    ids.filter((id) => list.some((x) => x.id === id)).forEach((id, i) => { list.find((x) => x.id === id)!.position = slots[i]; });
     await save();
   },
   async uploadPhoto(rid, file) {

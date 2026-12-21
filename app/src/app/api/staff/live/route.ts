@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { store } from "@/lib/ops/store";
-import { cozinhaView, garcomView, salaoView, setupData, tableDetail } from "@/lib/ops/service";
+import { cozinhaView, garcomView, salaoView, salesOf, setupData, tableDetail } from "@/lib/ops/service";
 import { getStaff, opsErrorMessage } from "@/lib/ops/staff";
+import { parseOptions } from "@/lib/options";
 import type { Category, Product } from "@/lib/db/types";
 
 /** datos en vivo de las pantallas del equipo (garçom, cozinha, salão). Se consultan cada pocos segundos. */
@@ -17,6 +18,7 @@ export async function GET(req: NextRequest) {
       : view === "cozinha" ? await cozinhaView(ctx, q.get("station"))
       : view === "salao" ? await salaoView(ctx)
       : view === "table" ? await tableDetail(ctx, q.get("id") ?? "")
+      : view === "caixa" ? await salesOf(ctx, q.get("day") ?? undefined)
       : view === "setup" ? await setupData(ctx)
       : view === "menu" ? await menu(ctx.restaurant.id)
       : null;
@@ -32,5 +34,5 @@ async function menu(rid: string) {
     store.list<Category>("categories", { match: { restaurant_id: rid }, order: "position" }),
     store.list<Product>("products", { match: { restaurant_id: rid, available: true }, order: "position" }),
   ]);
-  return { categories: categories.map((c) => ({ id: c.id, name: c.name })), products: products.map((p) => ({ id: p.id, category_id: p.category_id, name: p.name, price_cents: p.price_cents })) };
+  return { categories: categories.map((c) => ({ id: c.id, name: c.name })), products: products.map((p) => ({ id: p.id, category_id: p.category_id, name: p.name, price_cents: p.price_cents, options: parseOptions(p.options) })) };
 }

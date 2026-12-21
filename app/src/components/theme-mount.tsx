@@ -2,13 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import type { Category, Plan, Product, Restaurant, ThemeId } from "@/lib/db/types";
+import type { GuestLang } from "@/lib/guest-lang";
 import { engineJs, themeJs } from "@/lib/themes";
 
 export type PublicRestaurant = Pick<Restaurant, "slug" | "name" | "initials" | "tagline" | "review_url" | "instagram" | "wifi_ssid" | "wifi_password" | "logo_url">;
 export type PublicMenu = {
   restaurant: PublicRestaurant;
   categories: Pick<Category, "id" | "name">[];
-  products: Pick<Product, "id" | "category_id" | "name" | "description" | "price_cents" | "photo_url" | "tag">[];
+  products: Pick<Product, "id" | "category_id" | "name" | "description" | "price_cents" | "photo_url" | "tag" | "options" | "allergens">[];
   plan: Plan;
   /** Rango Garçom: % de serviço que se mostra na conta */
   service_fee_pct?: number;
@@ -39,7 +40,7 @@ function loadScript(src: string) {
  * `preview` lo usa el painel para la vista previa (no registra métricas).
  * `orderApi` (QR de mesa del plan Garçom) activa pedir, chamar garçom y pedir a conta.
  */
-export function ThemeMount({ theme, data, table, preview = false, orderApi }: { theme: ThemeId; data: PublicMenu; table?: string; preview?: boolean; orderApi?: string }) {
+export function ThemeMount({ theme, data, table, preview = false, orderApi, lang = "pt" }: { theme: ThemeId; data: PublicMenu; table?: string; preview?: boolean; orderApi?: string; lang?: GuestLang }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,10 +59,11 @@ export function ThemeMount({ theme, data, table, preview = false, orderApi }: { 
         table: table ?? "",
         trackUrl: preview ? "" : "/api/track",
         staffUrl: "/painel",
+        lang,
         orderApi: preview ? "" : (orderApi ?? ""),
       });
     })().catch((e) => console.error(e));
-  }, [theme, data, table, preview, orderApi]);
+  }, [theme, data, table, preview, orderApi, lang]);
 
   return <div ref={ref} className="rango-mount" />;
 }

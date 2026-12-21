@@ -4,6 +4,7 @@
  *  - para generar supabase/seed.sql (npm run seed:sql).
  * Las fotos viven en public/demo/.
  */
+import type { OptionGroup } from "../options";
 import type { DemoDB } from "./types";
 
 const R1 = "00000000-0000-4000-8000-000000000001";
@@ -46,13 +47,21 @@ export function demoSeed(): DemoDB {
     [P(11), 2, "Gin tônica de frutas vermelhas", "Gin, tônica e frutas frescas", 3600, "gin-frutos", ""],
     [P(12), 2, "Limonada suíça", "Limão, leite condensado e muito gelo", 1600, "limonada", ""],
   ];
+  const options: Record<string, OptionGroup[]> = {
+    [P(7)]: [
+      { id: "ponto", name: "Ponto da carne", min: 1, max: 1, items: [{ id: "mal", name: "Mal passado", price_cents: 0 }, { id: "ao", name: "Ao ponto", price_cents: 0 }, { id: "bem", name: "Bem passado", price_cents: 0 }] },
+      { id: "extra", name: "Adicionais", min: 0, max: 3, items: [{ id: "bacon", name: "Bacon", price_cents: 700 }, { id: "ovo", name: "Ovo", price_cents: 400 }, { id: "queijo", name: "Queijo extra", price_cents: 600 }] },
+    ],
+  };
+  const allergens: Record<string, string> = { [P(1)]: "glúten, moluscos, ovo", [P(6)]: "glúten, leite", [P(7)]: "glúten, leite", [P(8)]: "glúten", [P(12)]: "leite" };
   // métricas de ejemplo de los últimos 14 días, para que el painel no arranque vacío
   const events: DemoDB["events"] = [];
   const day = 24 * 3600 * 1000;
   for (let d = 13; d >= 1; d--) {
     const base = 120 + Math.round(Math.sin(d) * 30) + (d % 7 === 5 || d % 7 === 6 ? 70 : 0);
     const date = new Date(Date.now() - d * day);
-    events.push({ restaurant_id: R1, day: date.toISOString().slice(0, 10), scan: base, review_click: Math.round(base * 0.07), wifi_copy: Math.round(base * 0.3), menu_open: Math.round(base * 0.85) });
+    events.push({ restaurant_id: R1, day: new Date(date.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10), // día de Brasil
+      scan: base, review_click: Math.round(base * 0.07), wifi_copy: Math.round(base * 0.3), menu_open: Math.round(base * 0.85) });
   }
   return {
     restaurants: [{
@@ -89,6 +98,7 @@ export function demoSeed(): DemoDB {
     products: prods.map(([id, ci, name, description, price_cents, img, tag], i) => ({
       id, restaurant_id: R1, category_id: cats[ci].id, name, description, price_cents,
       photo_url: `/demo/${img}.webp`, tag, available: id !== P(3), position: i, created_at: now, updated_at: now,
+      options: options[id] ?? [], allergens: allergens[id] ?? "",
     })),
     events,
   };

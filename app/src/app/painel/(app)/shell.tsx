@@ -19,6 +19,7 @@ const ALL_NAV: NavItem[] = [
   { href: "/painel", icon: "grid", label: "Visão geral", short: "Início" },
   { href: "/painel/salao", icon: "table", label: "Salão", garcom: true, cashier: true },
   { href: "/painel/cardapio", icon: "menu", label: "Cardápio" },
+  { href: "/painel/caixa", icon: "cash", label: "Caixa do dia", short: "Caixa", garcom: true, cashier: true },
   { href: "/painel/mesas", icon: "qr", label: "Mesas e QR", short: "Mesas", garcom: true },
   { href: "/painel/equipe", icon: "users", label: "Equipe e cozinha", short: "Equipe", garcom: true },
   { href: "/painel/links", icon: "link", label: "Links e Wi-Fi", short: "Links" },
@@ -28,19 +29,26 @@ const ALL_NAV: NavItem[] = [
 
 /** el tutorial del painel: los pasos de secciones que esta persona no ve se saltean solos */
 const STEPS: TourStep[] = [
-  { title: "Bem-vindo ao Rango!", body: "Em 1 minuto te mostro onde fica cada coisa. Dá para rever este tutorial quando quiser." },
-  { target: '[data-tour="/painel"]', title: "Visão geral", body: "Escaneios do QR, cliques nas avaliações e a lista do que ainda falta configurar." },
+  { title: "Bem-vindo ao Rango!", body: "São só três paradas. Em cada tela, o botão ? explica o que dá para fazer ali." },
   { target: '[data-tour="/painel/salao"]', title: "Salão", body: "As mesas em tempo real: pedidos, chamados do garçom, conta e pagamentos." },
   { target: '[data-tour="/painel/cardapio"]', title: "Cardápio", body: "Categorias, pratos, fotos e preços. Acabou um prato? Marque como esgotado com um toque." },
   { target: '[data-tour="/painel/mesas"]', title: "Mesas e QR", body: "Crie as mesas e imprima um QR para cada uma. O cliente pede e chama o garçom direto da mesa." },
-  { target: '[data-tour="/painel/equipe"]', title: "Equipe e cozinha", body: "Cadastre garçons, cozinha e recepção. Cada um entra com usuário e senha e vê só a sua tela." },
-  { target: '[data-tour="/painel/links"]', title: "Links e Wi-Fi", body: "Instagram, senha do Wi-Fi e o link de avaliação do Google que o cliente vê." },
-  { target: '[data-tour="/painel/aparencia"]', title: "Aparência", body: "Escolha o estilo da sua página. A mudança aparece na hora." },
   { target: '[data-tour="/painel/qr"]', title: "QR do local", body: "Baixe o QR e as plaquinhas prontas para imprimir." },
-  { target: '[data-tour="cozinha"]', title: "Tela da cozinha", body: "Abra num tablet ou TV na cozinha: os pedidos chegam na hora, separados por cozinha e bar." },
-  { target: '[data-tour="collapse"]', title: "Mais espaço", body: "Recolha a barra para ficar só com os ícones. Toque de novo para abrir." },
   { target: '[data-tour="help"]', title: "Sempre aqui", body: "Este tutorial fica em \"Como funciona\". Abra de novo quando quiser." },
 ];
+
+/** ayuda corta de cada pantalla (botón "?" al lado del título) */
+const HELP: Record<string, string> = {
+  "/painel": "Vendas do dia, pratos mais pedidos e escaneios do QR. A lista à direita mostra o que ainda falta configurar.",
+  "/painel/salao": "Toque numa mesa para ver a conta, lançar pedido, cobrar ou imprimir. As que precisam de atenção ficam em cima.",
+  "/painel/caixa": "Tudo o que foi recebido no dia, por forma de pagamento. O dia vai das 5h às 5h, para a noite não ficar dividida em dois.",
+  "/painel/cardapio": "Toque num prato para editar. Arraste pelos pontinhos para mudar a ordem e use o interruptor quando algo esgotar.",
+  "/painel/mesas": "Cada mesa tem o seu QR. Se um cartão for copiado ou perdido, gere um QR novo e o antigo para de funcionar.",
+  "/painel/equipe": "Cada pessoa entra com usuário e senha e vê só a sua tela: garçom, cozinha ou caixa.",
+  "/painel/links": "O que o cliente vê na página inicial: Instagram, Wi-Fi e o botão de avaliar no Google.",
+  "/painel/aparencia": "Escolha o estilo da página do cliente. A mudança aparece na hora.",
+  "/painel/qr": "Baixe o QR e as plaquinhas prontas para imprimir.",
+};
 
 type Props = {
   restaurant: { id: string; name: string; initials: string; slug: string; plan: string; status: string };
@@ -59,6 +67,7 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, u
   const t = useT();
   const [collapsed, toggleCollapsed] = useCollapsed();
   const [tour, setTour] = useState(false);
+  const [helpFor, setHelpFor] = useState("");
   const paused = access === "expired" || access === "past_due" || access === "canceled";
   const garcom = restaurant.plan === "garcom";
   // el caixa solo ve el salão; las secciones del Garçom solo aparecen con ese plan
@@ -158,6 +167,7 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, u
       <main className="pn-main has-tabbar">
         <header className="pn-top">
           <div className="pn-top-t"><small>{restaurant.name}</small><h1 className="pn-title">{t(active.label)}</h1></div>
+          <button type="button" className="pn-help-q" aria-label={t("Ajuda desta tela")} aria-expanded={helpFor === active.href} onClick={() => setHelpFor(helpFor === active.href ? "" : active.href)}><Icon name="help" /></button>
           <a className={`pn-live${paused ? " off" : ""}`} href={`/${restaurant.slug}`} target="_blank" rel="noopener"><i />{paused ? t("Pausado") : t("No ar")}</a>
         </header>
         {paused && (
@@ -171,6 +181,9 @@ export function PanelShell({ restaurant, restaurants, access, daysLeft, email, u
             <span><b>{t("Teste grátis:")}</b> {daysLeft === 0 ? t("termina hoje") : daysLeft === 1 ? t("falta 1 dia") : t("faltam {n} dias", { n: daysLeft })}.</span>
             <a href={RANGO_CONTACT_URL} target="_blank" rel="noopener">{t("Quero ativar")}</a>
           </div>
+        )}
+        {helpFor === active.href && (
+          <div className="pn-helpbox"><p>{t(HELP[active.href])}</p><button type="button" className="pn-icon-btn" aria-label={t("Fechar")} onClick={() => setHelpFor("")}><Icon name="close" /></button></div>
         )}
         {/* la key reinicia la animación de entrada en cada sección */}
         <div key={path} className="pn-view on enter">{children}</div>

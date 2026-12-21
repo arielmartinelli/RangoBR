@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/components/safe-action";
 import { useT } from "@/components/lang";
 import { useActionState, useState } from "react";
 import { THEMES } from "@/lib/db/types";
@@ -12,7 +13,7 @@ const THEME_NAME: Record<string, string> = { boteco: "Boteco", tropical: "Tropic
 
 export function NewRestaurantForm({ emailEnabled, site }: { emailEnabled: boolean; site: string }) {
   const t = useT();
-  const [state, action, pending] = useActionState<AdminState, FormData>(createRestaurant, {});
+  const [state, action, pending] = useActionState<AdminState, FormData>(safeAction(createRestaurant), {});
   const [name, setName] = useState("");
   // la dirección sale sola del nombre; si la tocan a mano, deja de seguirlo
   const [slug, setSlug] = useState("");

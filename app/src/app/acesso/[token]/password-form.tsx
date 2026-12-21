@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/components/safe-action";
 import { useT } from "@/components/lang";
 import { useActionState, useState } from "react";
 import { setPasswordFromLink, type PassState } from "../actions";
@@ -8,7 +9,7 @@ import { authField } from "../auth-card";
 /** contraseña nueva + confirmación, con "ver contraseña" y un medidor simple */
 export function PasswordForm({ token, email, cta }: { token: string; email: string; cta: string }) {
   const t = useT();
-  const [state, action, pending] = useActionState<PassState, FormData>(setPasswordFromLink.bind(null, token), {});
+  const [state, action, pending] = useActionState<PassState, FormData>(safeAction(setPasswordFromLink.bind(null, token)), {});
   const [show, setShow] = useState(false);
   const [pw, setPw] = useState("");
   const strength = pw.length === 0 ? 0 : pw.length < 8 ? 1 : (/\d/.test(pw) && /[a-zA-Z]/.test(pw) && pw.length >= 10) ? 3 : 2;

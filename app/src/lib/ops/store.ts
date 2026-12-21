@@ -22,6 +22,8 @@ export type Query = {
   in?: Record<string, unknown[]>;
   /** columna >= valor (fechas ISO) */
   gte?: Record<string, string>;
+  /** columna < valor (fechas ISO) */
+  lt?: Record<string, string>;
   order?: string;
   desc?: boolean;
   limit?: number;
@@ -32,6 +34,8 @@ export interface Store {
   insert<T>(table: TableName, rows: Row | Row[]): Promise<T[]>;
   update(table: TableName, match: Row, patch: Row): Promise<void>;
   remove(table: TableName, match: Row): Promise<void>;
+  /** pedido + ítems, todo o nada; false si ese envío (client_ref) ya había entrado */
+  placeOrder(order: Row & { id: string }, items: Row[]): Promise<boolean>;
 }
 
 /* ---------------- modo demo ---------------- */
@@ -39,10 +43,10 @@ const DEFAULTS: Partial<Record<TableName, () => Row>> = {
   sectors: () => ({ position: 0 }),
   stations: () => ({ position: 0 }),
   dining_tables: () => ({ sector_id: null, position: 0 }),
-  table_sessions: () => ({ waiter_id: null, status: "open", opened_at: new Date().toISOString(), closed_at: null }),
+  table_sessions: () => ({ waiter_id: null, status: "open", opened_at: new Date().toISOString(), closed_at: null, guest_ok: true }),
   tabs: () => ({ created_at: new Date().toISOString() }),
   orders: () => ({ tab_id: null, created_by: null, created_at: new Date().toISOString() }),
-  order_items: () => ({ notes: "", status: "queued", created_at: new Date().toISOString(), started_at: null, ready_at: null, delivered_at: null }),
+  order_items: () => ({ notes: "", options: "", status: "queued", created_at: new Date().toISOString(), started_at: null, ready_at: null, delivered_at: null }),
   service_calls: () => ({ note: "", waiter_id: null, escalated: false, status: "open", created_at: new Date().toISOString(), resolved_at: null }),
   payments: () => ({ service_fee_cents: 0, created_by: null, created_at: new Date().toISOString() }),
   push_subscriptions: () => ({ created_at: new Date().toISOString() }),
@@ -55,6 +59,7 @@ function matches(row: Row, q: Query = {}) {
   for (const [k, v] of Object.entries(q.match ?? {})) if ((row[k] ?? null) !== v) return false;
   for (const [k, vs] of Object.entries(q.in ?? {})) if (!vs.includes(row[k])) return false;
   for (const [k, v] of Object.entries(q.gte ?? {})) if (!(String(row[k] ?? "") >= v)) return false;
+  for (const [k, v] of Object.entries(q.lt ?? {})) if (!(String(row[k] ?? "") < v)) return false;
   return true;
 }
 
@@ -94,6 +99,12 @@ const demoStore: Store = {
     db[table] = (db[table] ?? []).filter((r) => !matches(r, { match }));
     await save();
   },
+  async placeOrder(order, items) {
+    if (order.client_ref && (await tables()).orders?.some((o) => o.restaurant_id === order.restaurant_id && o.client_ref === order.client_ref)) return false;
+    await this.insert("orders", order);
+    await this.insert("order_items", items.map((i) => ({ ...i, restaurant_id: order.restaurant_id, order_id: order.id, session_id: order.session_id, tab_id: order.tab_id })));
+    return true;
+  },
 };
 
 /* ---------------- Supabase ---------------- */
@@ -106,15 +117,27 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
   return res.data;
 }
+function pageOf(table: TableName, q: Query) {
+  let req = admin().from(table).select("*");
+  if (q.match) for (const [k, v] of Object.entries(q.match)) req = v === null ? req.is(k, null) : req.eq(k, v);
+  for (const [k, vs] of Object.entries(q.in ?? {})) req = req.in(k, vs.length ? vs : ["00000000-0000-0000-0000-000000000000"]);
+  for (const [k, v] of Object.entries(q.gte ?? {})) req = req.gte(k, v);
+  for (const [k, v] of Object.entries(q.lt ?? {})) req = req.lt(k, v);
+  if (q.order) req = req.order(q.order, { ascending: !q.desc });
+  // segundo orden fijo, para que las tandas no repitan ni salteen filas
+  return HAS_ID.includes(table) ? req.order("id") : req;
+}
 const supabaseStore: Store = {
   async list<T>(table: TableName, q: Query = {}) {
-    let req = admin().from(table).select("*");
-    if (q.match) for (const [k, v] of Object.entries(q.match)) req = v === null ? req.is(k, null) : req.eq(k, v);
-    for (const [k, vs] of Object.entries(q.in ?? {})) req = req.in(k, vs.length ? vs : ["00000000-0000-0000-0000-000000000000"]);
-    for (const [k, v] of Object.entries(q.gte ?? {})) req = req.gte(k, v);
-    if (q.order) req = req.order(q.order, { ascending: !q.desc });
-    req = req.limit(q.limit ?? 5000);
-    return check(await req) as T[];
+    // la API devuelve 1000 filas como máximo: si hay más, se piden por tandas
+    const PAGE = 1000, max = q.limit ?? 20_000, out: T[] = [];
+    while (out.length < max) {
+      const size = Math.min(PAGE, max - out.length);
+      const rows = check(await pageOf(table, q).range(out.length, out.length + size - 1)) as T[];
+      out.push(...rows);
+      if (rows.length < size) break;
+    }
+    return out;
   },
   async insert<T>(table: TableName, rows: Row | Row[]) {
     if (table === "push_subscriptions") return check(await admin().from(table).upsert(rows, { onConflict: "endpoint" }).select()) as T[];
@@ -129,6 +152,9 @@ const supabaseStore: Store = {
     let req = admin().from(table).delete();
     for (const [k, v] of Object.entries(match)) req = v === null ? req.is(k, null) : req.eq(k, v);
     check(await req);
+  },
+  async placeOrder(order, items) {
+    return Boolean(check(await admin().rpc("place_order", { p_order: order, p_items: items })));
   },
 };
 

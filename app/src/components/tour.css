@@ -15,8 +15,8 @@
 .tour-dots i { width: 6px; height: 6px; border-radius: 99px; background: #E9DFD2; transition: width .3s, background .3s; }
 .tour-dots i.done { background: #F2B39C; }
 .tour-dots i.on { width: 18px; background: #E8572A; }
-.tour-btn { height: 38px; padding: 0 16px; border: 0; border-radius: 99px; background: #E8572A; color: #fff; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; transition: background .2s, transform .15s; }
-.tour-btn:hover { background: #C2461C; }
+.tour-btn { height: 38px; padding: 0 16px; border: 0; border-radius: 99px; background: #C2461C; color: #fff; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; transition: background .2s, transform .15s; }
+.tour-btn:hover { background: #A63B16; }
 .tour-btn:active { transform: scale(.97); }
 .tour-btn.ghost { background: #F2E8D9; color: #1C1714; }
 .tour-btn.ghost:hover { background: #E9DFD2; }
@@ -37,3 +37,5 @@ html[data-mode="dark"] .tour-dots i.done { background: #8A4A33; }
 html[data-mode="dark"] .tour-dots i.on { background: #E8572A; }
 html[data-mode="dark"] .tour-btn.ghost { background: #2B2622; color: #F3ECE2; }
 html[data-mode="dark"] .tour-btn.ghost:hover { background: #3A332E; }
+/* las apps del equipo pisan el color de todos los botones */
+.tour-btn.tour-btn:not(.ghost) { color: #fff; }

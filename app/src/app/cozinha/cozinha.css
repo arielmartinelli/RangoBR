@@ -54,3 +54,11 @@ html[data-mode-pref="light"] .kds-i.st-ready .kds-s { color: #1F7A45; }
   .kds-col.on { display: flex; }
   .kds-col > h2 { display: none; }
 }
+
+/* impresión, adicionales y barras de desplazamiento oscuras */
+.kds-col, .kds .rg-prods { scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent; }
+.kds-t > header b { margin-right: auto; }
+.kds-print { display: grid; place-items: center; width: 40px; height: 40px; margin: -8px 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted) !important; }
+.kds-print:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.kds-print svg { width: 19px; height: 19px; }
+.kds-n em { margin-top: 3px; font-size: 15px; font-style: normal; font-weight: 600; color: var(--muted); }

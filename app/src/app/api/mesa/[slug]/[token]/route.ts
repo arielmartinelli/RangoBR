@@ -25,11 +25,11 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (!g) return err("Esta mesa não está aceitando pedidos pelo QR. Chame o garçom.", 404);
   const raw = await req.text();
   if (raw.length > 20_000) return err("Pedido grande demais.");
-  let body: { action?: string; tab?: string; items?: unknown; type?: string; note?: string };
+  let body: { action?: string; tab?: string; items?: unknown; type?: string; note?: string; ref?: string };
   try { body = JSON.parse(raw); } catch { return err("Pedido inválido."); }
   try {
     if (body.action === "order") {
-      const res = await guestOrder(g, String(body.tab ?? ""), Array.isArray(body.items) ? body.items : []);
+      const res = await guestOrder(g, String(body.tab ?? ""), Array.isArray(body.items) ? body.items : [], typeof body.ref === "string" ? body.ref : null);
       return NextResponse.json({ ok: true, ...res, state: await guestState(g) }, { headers: noStore });
     }
     if (body.action === "call") {

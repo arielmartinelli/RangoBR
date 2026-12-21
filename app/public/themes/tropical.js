@@ -77,7 +77,7 @@
 
       // confeti tropical + sticker "Pedido feito!"
       async orderSent({ name }) {
-        const o = overlay(`<div class="sticker"><span>Pedido<br>feito!<small>Já tá na cozinha, ${name}</small></span></div>`, "fx-sticker");
+        const o = overlay(`<div class="sticker"><span>${Rango.tr("Pedido")}<br>${Rango.tr("feito!")}<small>${Rango.tr("Já tá na cozinha,")} ${name}</small></span></div>`, "fx-sticker");
         anim(o, [{ background: "rgba(255,246,229,0)" }, { background: "rgba(255,246,229,.85)" }], 250);
         const st = $(".sticker", o);
         confetti(o, 60);
@@ -91,7 +91,7 @@
 
       // una cuchara golpea la caipirinha tres veces: tin, tin, tin
       async callWaiter() {
-        const o = overlay(`<div class="scene"><div class="glass">${CAIPI}</div><div class="spoon">${SPOON}</div><div class="lbl">Tin tin!<small>O garçom já vem até sua mesa</small></div></div>`, "fx-caipi");
+        const o = overlay(`<div class="scene"><div class="glass">${CAIPI}</div><div class="spoon">${SPOON}</div><div class="lbl">Tin tin!<small>${Rango.tr("O garçom já vem até sua mesa")}</small></div></div>`, "fx-caipi");
         anim(o, [{ background: "rgba(255,246,229,0)" }, { background: "rgba(255,246,229,.94)" }], 220);
         const scene = $(".scene", o), glass = $(".glass", o), spoon = $(".spoon", o), lbl = $(".lbl", o), ices = $$(".ice", o);
         lbl.style.opacity = 0;

@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/components/safe-action";
 import { useT } from "@/components/lang";
 import Link from "next/link";
 import { useActionState } from "react";
@@ -9,7 +10,7 @@ import { RANGO_CONTACT_URL } from "@/lib/billing";
 
 export function ResetForm() {
   const t = useT();
-  const [state, action, pending] = useActionState<ResetState, FormData>(requestReset, {});
+  const [state, action, pending] = useActionState<ResetState, FormData>(safeAction(requestReset), {});
   if (state.sent) {
     return (
       <div className="mt-6 grid gap-4">

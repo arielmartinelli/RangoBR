@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/components/safe-action";
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { useT } from "@/components/lang";
@@ -28,8 +29,8 @@ export function EditRestaurant({ r, state, days, themes, owner, team, site }: {
   owner: { name: string; email: string } | null; team: number; site: string;
 }) {
   const t = useT();
-  const [saved, save, saving] = useActionState<AdminState, FormData>(saveRestaurant, {});
-  const [del, remove, removing] = useActionState<AdminState, FormData>(removeRestaurant, {});
+  const [saved, save, saving] = useActionState<AdminState, FormData>(safeAction(saveRestaurant), {});
+  const [del, remove, removing] = useActionState<AdminState, FormData>(safeAction(removeRestaurant), {});
   const [status, setStatus] = useState(r.status);
   const [until, setUntil] = useState(r.until || addDays("", 7));
   const [slug, setSlug] = useState(r.slug);

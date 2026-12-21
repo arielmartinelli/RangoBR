@@ -29,8 +29,8 @@ export const metadata: Metadata = {
   applicationName: "Rango",
 };
 
-/** celular: sin zoom con los dedos ni al tocar un campo, se usa como una app */
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
+/** se puede agrandar con los dedos (accesibilidad); los campos usan 16 px en el celular para que iPhone no haga zoom solo */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

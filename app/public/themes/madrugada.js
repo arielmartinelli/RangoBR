@@ -77,7 +77,7 @@
 
       // la coctelera se sacude y sirve el trago: "Saindo!"
       async orderSent({ name }) {
-        const o = overlay(`<div class="scene"><div class="shaker">${SHAKER}</div><span class="stream"></span><div class="glass"><div class="liquid"></div><span class="ice" style="left:14px;bottom:-30px"></span><span class="ice" style="left:46px;bottom:-30px"></span></div><div class="msg">Saindo!<small>Pedido na produção, ${name}</small></div></div>`, "fx-bar");
+        const o = overlay(`<div class="scene"><div class="shaker">${SHAKER}</div><span class="stream"></span><div class="glass"><div class="liquid"></div><span class="ice" style="left:14px;bottom:-30px"></span><span class="ice" style="left:46px;bottom:-30px"></span></div><div class="msg">Saindo!<small>${Rango.tr("Pedido na cozinha,")} ${name}</small></div></div>`, "fx-bar");
         anim(o, [{ background: "rgba(10,9,8,0)" }, { background: "rgba(10,9,8,.94)" }], 250);
         const shaker = $(".shaker", o), stream = $(".stream", o), liquid = $(".liquid", o), ices = $$(".ice", o), msg = $(".msg", o), glass = $(".glass", o);
         anim(glass, [{ opacity: 0, transform: "translateY(30px)" }, { opacity: 1, transform: "none" }], { duration: 400, easing: "ease-out" });
@@ -98,7 +98,7 @@
 
       // una mano se levanta desde abajo, iluminada, y saluda para llamar al garçom
       async callWaiter() {
-        const o = overlay(`<div class="scene"><span class="halo"></span><span class="sig l"></span><span class="sig r"></span><div class="hand">${HAND}</div><div class="lbl">Garçom, por favor!<small>Avisamos. Já vamos até sua mesa.</small></div></div>`, "fx-hand");
+        const o = overlay(`<div class="scene"><span class="halo"></span><span class="sig l"></span><span class="sig r"></span><div class="hand">${HAND}</div><div class="lbl">${Rango.tr("Garçom, por favor!")}<small>${Rango.tr("O garçom já vem até sua mesa")}</small></div></div>`, "fx-hand");
         anim(o, [{ background: "rgba(10,9,8,0)" }, { background: "rgba(10,9,8,.94)" }], 220);
         const hand = $(".hand", o), halo = $(".halo", o), sigs = $$(".sig", o), lbl = $(".lbl", o);
         lbl.style.opacity = 0;

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { LANG_COOKIE, makeT, type Lang, type T } from "@/lib/i18n/lang";
 import "./lang.css";
 
@@ -8,6 +8,8 @@ const Ctx = createContext<Lang>("pt");
 
 /** lo pone cada layout del panel / apps con el idioma leído en el servidor */
 export function LangProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+  // para lectores de pantalla y el traductor del navegador
+  useEffect(() => { document.documentElement.lang = lang === "es" ? "es" : "pt-BR"; }, [lang]);
   return <Ctx.Provider value={lang}>{children}</Ctx.Provider>;
 }
 

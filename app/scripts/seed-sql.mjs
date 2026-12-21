@@ -25,7 +25,7 @@ for (const x of db.sectors) out += `insert into public.sectors (id, restaurant_i
 for (const t of db.dining_tables) out += `insert into public.dining_tables (id, restaurant_id, sector_id, label, token, position) values (${[t.id, t.restaurant_id, t.sector_id, t.label, t.token, t.position].map(q).join(", ")}) on conflict (id) do nothing;\n`;
 for (const c of db.categories) out += `insert into public.categories (id, restaurant_id, name, position, station_id) values (${[c.id, c.restaurant_id, c.name, c.position, c.station_id].map(q).join(", ")}) on conflict (id) do update set station_id = coalesce(public.categories.station_id, excluded.station_id);\n`;
 for (const p of db.products) {
-  out += `insert into public.products (id, restaurant_id, category_id, name, description, price_cents, photo_url, tag, available, position) values (${[p.id, p.restaurant_id, p.category_id, p.name, p.description, p.price_cents, SITE + p.photo_url, p.tag, p.available, p.position].map(q).join(", ")}) on conflict (id) do nothing;\n`;
+  out += `insert into public.products (id, restaurant_id, category_id, name, description, price_cents, photo_url, tag, available, position, options, allergens) values (${[p.id, p.restaurant_id, p.category_id, p.name, p.description, p.price_cents, SITE + p.photo_url, p.tag, p.available, p.position, JSON.stringify(p.options), p.allergens].map(q).join(", ")}) on conflict (id) do nothing;\n`;
 }
 writeFileSync(new URL("../supabase/seed.sql", import.meta.url), out);
 console.log("supabase/seed.sql:", db.products.length, "productos");

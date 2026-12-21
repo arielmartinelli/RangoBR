@@ -43,7 +43,7 @@
 
       // dos chopps que brindan: ¡Saúde!
       async orderSent({ name }) {
-        const o = overlay(`<div class="stage"><div class="mug l">${MUG}</div><div class="mug r" style="transform:scaleX(-1)">${MUG}</div><div class="msg">Saúde!<small>Pedido na cozinha, ${name}</small></div></div>`, "fx-brinde");
+        const o = overlay(`<div class="stage"><div class="mug l">${MUG}</div><div class="mug r" style="transform:scaleX(-1)">${MUG}</div><div class="msg">Saúde!<small>${Rango.tr("Pedido na cozinha,")} ${name}</small></div></div>`, "fx-brinde");
         const L = $(".mug.l", o), Rm = $(".mug.r", o), msg = $(".msg", o);
         msg.style.opacity = 0;
         anim(L, [{ transform: "translateX(-260px) rotate(-30deg)" }, { transform: "translateX(28px) rotate(18deg)", offset: .7 }, { transform: "translateX(18px) rotate(8deg)" }], { duration: 650, easing: "cubic-bezier(.3,1.2,.5,1)" });

@@ -55,10 +55,10 @@
       },
 
       // la comanda entra en un sobre, se cierra y se sella con lacre
-      async orderSent({ name }) {
+      async orderSent({ name, table }) {
         const FLAP = `<svg viewBox="0 0 260 104" preserveAspectRatio="none"><path d="M0 0H260L136 100Q130 105 124 100Z" fill="#E9DCC1"/><path d="M0 0L124 100Q130 105 136 100L260 0" fill="none" stroke="rgba(120,92,48,.22)" stroke-width="1.2"/></svg>`;
         const POCKET = `<svg class="pocket" viewBox="0 0 260 170" preserveAspectRatio="none"><defs><linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3EAD7"/><stop offset="1" stop-color="#E6D7BA"/></linearGradient></defs><path d="M0 0L130 96L260 0V166Q260 170 256 170H4Q0 170 0 166Z" fill="url(#pk)"/><path d="M0 170L118 86M260 170L142 86" stroke="rgba(120,92,48,.18)" stroke-width="1.2" fill="none"/><path d="M0 0L130 96L260 0" stroke="rgba(120,92,48,.25)" stroke-width="1.2" fill="none"/></svg>`;
-        const o = overlay(`<div class="scene"><div class="env"><div class="env-back"></div><div class="flap">${FLAP}</div><div class="card"><h4>Pedido</h4><hr><p>Mesa 07</p><p>${name}</p></div>${POCKET}<div class="seal">R</div></div><div class="msg">Enviado à cozinha<small>Obrigado, ${name}</small></div></div>`, "fx-letter");
+        const o = overlay(`<div class="scene"><div class="env"><div class="env-back"></div><div class="flap">${FLAP}</div><div class="card"><h4>${Rango.tr("Pedido")}</h4><hr><p>${table ? Rango.tr("Mesa") + " " + table : ""}</p><p>${name}</p></div>${POCKET}<div class="seal">R</div></div><div class="msg">${Rango.tr("Enviado à cozinha")}<small>${Rango.tr("Obrigado,")} ${name}</small></div></div>`, "fx-letter");
         anim(o, [{ background: "rgba(246,241,231,0)" }, { background: "rgba(246,241,231,.97)" }], 350);
         const scene = $(".scene", o), env = $(".env", o), card = $(".card", o), flap = $(".flap", o), seal = $(".seal", o), msg = $(".msg", o);
         // 1) aparece el sobre abierto con la comanda arriba
@@ -84,7 +84,7 @@
 
       // copa de champagne con burbujas y ondas: "Um momento, por favor"
       async callWaiter() {
-        const o = overlay(`<div class="scene"><span class="ring"></span><span class="ring"></span><span class="ring"></span>${FLUTE}<div class="lbl">Um momento, por favor<small>O maître já vem à sua mesa</small></div></div>`, "fx-flute");
+        const o = overlay(`<div class="scene"><span class="ring"></span><span class="ring"></span><span class="ring"></span>${FLUTE}<div class="lbl">${Rango.tr("Um momento, por favor")}<small>${Rango.tr("O maître já vem à sua mesa")}</small></div></div>`, "fx-flute");
         anim(o, [{ background: "rgba(246,241,231,0)" }, { background: "rgba(246,241,231,.96)" }], 350);
         const glass = $(".glass", o), lbl = $(".lbl", o), bubs = $(".bubs", o), liq = $(".liq", o);
         await anim(glass, [{ transform: "translateY(30px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, easing: E });

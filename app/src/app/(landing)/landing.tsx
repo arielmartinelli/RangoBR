@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
+import { RANGO_CONTACT_URL } from "@/lib/billing";
 import { DICT, type Lang } from "./i18n";
 
 const DEMO = "/boteco-da-vila";
@@ -11,6 +13,12 @@ const THEMES = [
   { id: "tropical", name: "Tropical", pal: ["#0E8A4F", "#FFB627", "#FF5D73", "#5B2A86"], desc: { pt: "Colorido e divertido", es: "Colorido y divertido" } },
   { id: "gala", name: "Gala", pal: ["#F6F1E7", "#A88A52", "#1A1714", "#8E2B3A"], desc: { pt: "Elegante, marfim e dourado", es: "Elegante, marfil y dorado" } },
   { id: "madrugada", name: "Madrugada", pal: ["#121110", "#E8A33D", "#B8693D", "#EFE6D6"], desc: { pt: "Escuro, para bares", es: "Oscuro, para bares" } },
+] as const;
+// capturas del modo demo (public/landing)
+const SHOTS = [
+  { id: "garcom", w: 780, h: 1560, sizes: "(min-width: 960px) 330px, 80vw" },
+  { id: "cozinha", w: 1600, h: 900, sizes: "(min-width: 960px) 780px, 100vw" },
+  { id: "painel", w: 1600, h: 900, sizes: "(min-width: 960px) 780px, 100vw" },
 ] as const;
 type ThemeId = (typeof THEMES)[number]["id"];
 
@@ -150,8 +158,8 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
           </h1>
           <p className="hero-sub hero-in" style={{ "--d": 2 } as React.CSSProperties}>{t.hero.sub}</p>
           <div className="hero-ctas hero-in" style={{ "--d": 3 } as React.CSSProperties}>
-            <a href={DEMO} className="btn btn-primary btn-lg">{t.hero.cta}<Arrow /></a>
-            <a href="#como" className="btn btn-secondary btn-lg">{t.hero.cta2}</a>
+            <a href={RANGO_CONTACT_URL} target="_blank" rel="noopener" className="btn btn-primary btn-lg">{t.hero.cta}<Arrow /></a>
+            <a href={DEMO} className="btn btn-secondary btn-lg">{t.hero.cta2}</a>
           </div>
           <ul className="trust hero-in" style={{ "--d": 4 } as React.CSSProperties}>
             {t.hero.trust.map((x) => <li key={x}><Svg d='<path d="m5 12.5 4.5 4.5L19 7"/>' />{x}</li>)}
@@ -214,6 +222,21 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
         </div>
       </section>
 
+      <section className="lp-wrap section">
+        <div className="section-head" data-reveal>
+          <h2><Words text={t.inside.title} /></h2>
+          <p>{t.inside.sub}</p>
+        </div>
+        <div className="shots">
+          {SHOTS.map((x, i) => (
+            <figure key={x.id} className={`shot shot-${x.id}`} data-reveal style={{ "--d": i } as CSSVars}>
+              <Image src={`/landing/${x.id}.webp`} width={x.w} height={x.h} sizes={x.sizes} alt={`${t.inside.shots[i].t}: ${t.inside.shots[i].d}`} />
+              <figcaption><b>{t.inside.shots[i].t}</b>{t.inside.shots[i].d}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
       <section id="estilos" className="lp-wrap section">
         <div className="section-head" data-reveal>
           <h2><Words text={t.styles.title} /></h2>
@@ -264,7 +287,8 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
         <div className="final" data-reveal="zoom">
           <h2><Words text={t.final.title} /></h2>
           <p>{t.final.sub}</p>
-          <a href={DEMO} className="btn btn-light btn-lg">{t.final.cta}<Arrow /></a>
+          <a href={RANGO_CONTACT_URL} target="_blank" rel="noopener" className="btn btn-light btn-lg">{t.final.cta}<Arrow /></a>
+          <a href={DEMO} className="final-link">{t.final.cta2}</a>
         </div>
       </section>
 
@@ -272,6 +296,7 @@ export function Landing({ initialLang }: { initialLang: Lang }) {
         <div className="lp-wrap lp-footer-in">
           <Logo size={26} />
           <span>{t.footer}</span>
+          <a href="https://instagram.com/rango.cardapio" target="_blank" rel="noopener" className="lp-footer-login">Instagram</a>
           <Link href="/painel/login" className="lp-footer-login">{t.nav.login}</Link>
         </div>
       </footer>

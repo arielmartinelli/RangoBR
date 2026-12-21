@@ -43,6 +43,8 @@ export type TableSession = {
   status: "open" | "closed";
   opened_at: string;
   closed_at: string | null;
+  /** false: la abrió un llamado del QR y el equipo todavía no la confirmó */
+  guest_ok?: boolean;
 };
 
 /** comanda individual dentro da mesa (pelo nome de quem pediu) */
@@ -55,6 +57,8 @@ export type Order = {
   tab_id: string | null;
   source: "customer" | "waiter";
   created_by: string | null;
+  /** código del envío: si se repite, no se crea otro pedido */
+  client_ref?: string | null;
   created_at: string;
 };
 
@@ -70,6 +74,8 @@ export type OrderItem = {
   qty: number;
   unit_price_cents: number;
   notes: string;
+  /** adicionales elegidos, en texto */
+  options?: string;
   station_id: string | null;
   status: ItemStatus;
   created_at: string;

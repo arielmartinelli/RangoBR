@@ -1,3 +1,4 @@
+import { brDay } from "../time";
 import type { AdminRestaurantUpdate, BillingUpdate, Category, DayStats, EventType, Product, ProductInput, Restaurant, RestaurantUpdate, SessionUser } from "./types";
 
 /**
@@ -30,6 +31,8 @@ export interface Repo {
   updateProduct(restaurantId: string, id: string, input: Partial<ProductInput>): Promise<void>;
   deleteProduct(restaurantId: string, id: string): Promise<void>;
   moveProduct(restaurantId: string, id: string, dir: -1 | 1): Promise<void>;
+  /** nuevo orden de los ítems de una categoría (arrastrar y soltar) */
+  sortProducts(restaurantId: string, ids: string[]): Promise<void>;
   uploadPhoto(restaurantId: string, file: File): Promise<string>;
   stats(restaurantId: string, days: number): Promise<DayStats[]>;
 
@@ -62,7 +65,7 @@ export function initialsOf(name: string) {
 export function emptyDays(days: number): DayStats[] {
   const out: DayStats[] = [];
   for (let d = days - 1; d >= 0; d--) {
-    const day = new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+    const day = brDay(Date.now() - d * 86400000);
     out.push({ day, scan: 0, review_click: 0, wifi_copy: 0, menu_open: 0 });
   }
   return out;

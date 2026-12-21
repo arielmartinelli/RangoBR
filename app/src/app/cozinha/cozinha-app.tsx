@@ -7,12 +7,14 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Tour, type TourStep } from "@/components/tour";
 import "@/components/tabbar.css";
 import { LogoMark } from "@/components/logo";
-import { act, beep, minutes, since, unlockSound, useLive, useNow, type Realtime } from "@/components/staff/client";
+import { printTicket } from "@/components/staff/print";
+import { Sheet } from "@/components/staff/sheet";
+import { act, beep, minutes, since, soundReady, unlockSound, useDeviceFlag, useLive, useNow, useWakeLock, type Realtime } from "@/components/staff/client";
 import { useStaffToast } from "@/components/staff/toast";
 import { Icon } from "@/app/painel/(app)/icons";
 import "./cozinha.css";
 
-type Item = { id: string; name: string; qty: number; notes: string; status: "queued" | "preparing" | "ready" | "delivered" | "canceled"; station_id: string | null };
+type Item = { id: string; name: string; qty: number; notes: string; options: string; status: "queued" | "preparing" | "ready" | "delivered" | "canceled"; station_id: string | null };
 type Ticket = { order_id: string; table: string; tab: string; at: string; source: "customer" | "waiter"; items: Item[] };
 type View = { stations: { id: string; name: string }[]; station: string | null; tickets: Ticket[] };
 
@@ -49,7 +51,13 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
   const { data, error, reload } = useLive<View>(station !== undefined ? { view: "cozinha", station: station ?? "" } : null, 3000, rt);
   const now = useNow(10000);
   const toast = useStaffToast();
-  const [sound, setSound] = useState(false);
+  // sonido e impresión quedan elegidos en este aparato, también después de recargar
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
+  const [sound, setSound] = useDeviceFlag("rango-kds-sound");
+  const [paper, setPaper] = useDeviceFlag("rango-kds-print");
+  // el navegador exige un toque para dejar sonar: hasta entonces el botón lo pide
+  const [ready, setReady] = useState(false);
+  useWakeLock();
   const [busy, setBusy] = useState<string | null>(null);
   const seen = useRef<Set<string> | null>(null);
 
@@ -62,9 +70,16 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
   useEffect(() => {
     if (!data) return;
     const ids = new Set(data.tickets.map((t) => t.order_id));
-    if (seen.current && [...ids].some((id) => !seen.current!.has(id))) beep("new");
+    const fresh = seen.current ? data.tickets.filter((x) => !seen.current!.has(x.order_id)) : [];
+    if (fresh.length && sound) beep("new");
+    if (paper) for (const x of fresh) printTicket(x, data.stations.find((s) => s.id === data.station)?.name);
     seen.current = ids;
-  }, [data]);
+  }, [data, sound, paper]);
+  useEffect(() => {
+    const on = () => { unlockSound(); setTimeout(() => setReady(soundReady()), 120); };
+    addEventListener("pointerdown", on);
+    return () => removeEventListener("pointerdown", on);
+  }, []);
 
   async function move(ids: string[], status: Item["status"], key: string) {
     setBusy(key);
@@ -93,7 +108,8 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
           </nav>
         )}
         <button className="rg-x hide-on-phone" aria-label={t("Como funciona")} title={t("Como funciona")} data-tour="help" onClick={() => setTour(true)}><Icon name="help" /></button>
-        <button data-tour="sound" className={`rg-btn sm ${sound ? "ok" : "ghost"}`} onClick={() => { unlockSound(); setSound(true); beep("new"); }}>{sound ? t("Som ligado") : t("Ligar som")}</button>
+        <button data-tour="sound" className={`rg-btn sm ${mounted && sound && ready ? "ok" : "ghost"}`} aria-pressed={mounted && sound} onClick={() => { unlockSound(); const on = !(sound && ready); setSound(on); if (on) setTimeout(() => { beep("new"); setReady(soundReady()); }, 80); }}>{!mounted || !sound ? t("Ligar som") : ready ? t("Som ligado") : t("Toque para ativar o som")}</button>
+        {!readOnly && <button className={`rg-btn sm hide-on-phone ${mounted && paper ? "ok" : "ghost"}`} aria-pressed={mounted && paper} title={t("Imprime cada pedido novo na impressora deste aparelho")} onClick={() => setPaper(!paper)}><Icon name="print" />{mounted && paper ? t("Imprimindo pedidos") : t("Imprimir pedidos")}</button>}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa: el painel trae el tema del restaurante */}
         {readOnly && <a className="rg-btn sm ghost" href="/painel/salao">{t("Voltar ao salão")}</a>}
         <LangPicker compact className="hide-on-phone" />
@@ -116,6 +132,7 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
                   <article key={tk.order_id} className={`kds-t heat-${c.id === "done" ? "done" : heat(tk.at, now)}`}>
                     <header>
                       <b>{t("Mesa {n}", { n: tk.table })}</b>
+                      <button className="kds-print" aria-label={t("Imprimir pedido da mesa {n}", { n: tk.table })} title={t("Imprimir")} onClick={() => printTicket(tk, stationName)}><Icon name="print" /></button>
                       <span className="kds-time"><Icon name="clock" />{since(tk.at, now)}</span>
                     </header>
                     <p className="kds-meta">{tk.tab}{tk.source === "waiter" ? ` · ${t("lançado pelo garçom")}` : ""}</p>
@@ -125,7 +142,7 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
                           <button className={`kds-i st-${i.status}`} disabled={busy !== null || readOnly} onClick={() => move([i.id], NEXT[i.status], i.id)}
                             title={i.status === "queued" ? t("Começar") : i.status === "preparing" ? t("Marcar pronto") : t("Voltar para preparando")}>
                             <span className="kds-q">{i.qty}</span>
-                            <span className="kds-n">{i.name}{i.notes && <small>{i.notes}</small>}</span>
+                            <span className="kds-n">{i.name}{i.options && <em>{i.options}</em>}{i.notes && <small>{i.notes}</small>}</span>
                             <span className="kds-s">{t(i.status === "queued" ? "novo" : i.status === "preparing" ? "fazendo" : "pronto")}</span>
                           </button>
                         </li>
@@ -153,8 +170,7 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
         <button className={`tabbar-i${more ? " on" : ""}`} onClick={() => setMore(true)} data-tour="help"><Icon name="burger" /><span>{t("Mais")}</span></button>
       </nav>
       {more && (
-        <div className="rg-sheet-wrap" role="dialog" aria-modal aria-label={t("Mais")} onClick={(e) => { if (e.target === e.currentTarget) setMore(false); }}>
-          <div className="rg-sheet rg-more">
+        <Sheet label={t("Mais")} className="rg-more" onClose={() => setMore(false)}>
             <header className="rg-sheet-h"><h2>{restaurant}</h2><button className="rg-x" onClick={() => setMore(false)} aria-label={t("Fechar")}><Icon name="close" /></button></header>
             <div className="rg-sheet-b">
               <button className="rg-btn ghost wide" onClick={() => { setMore(false); setTour(true); }}><Icon name="help" />{t("Como funciona")}</button>
@@ -162,8 +178,7 @@ export function CozinhaApp({ restaurant, rt, readOnly = false, user }: { restaur
               <div className="rg-block"><h4>{t("Aparência da tela")}</h4><ModePicker className="block" /></div>
               <form action="/painel/sair" method="post"><button className="rg-btn ghost wide"><Icon name="out" />{t("Sair")}</button></form>
             </div>
-          </div>
-        </div>
+        </Sheet>
       )}
       <EnterReveal />
       <Tour steps={STEPS} scope="cozinha" user={user} open={tour} onClose={closeTour} />

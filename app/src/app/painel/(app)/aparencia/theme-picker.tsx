@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import type { ThemeId } from "@/lib/db/types";
 import { setTheme } from "../actions";
 import { Icon } from "../icons";
+import { OFFLINE_MSG } from "@/components/safe-action";
 
 type T = { id: ThemeId; name: string; desc: string; pal: string[] };
 
@@ -14,6 +15,7 @@ export function ThemePicker({ current, slug, themes }: { current: ThemeId; slug:
   // solo se oculta mientras carga un tema nuevo (si arranca oculta, el onLoad puede llegar antes de React y queda en negro)
   const [loading, setLoading] = useState(false);
   const [pending, start] = useTransition();
+  const [failed, setFailed] = useState(false);
 
   const pick = (id: ThemeId) => {
     if (id === selected) return;
@@ -21,7 +23,7 @@ export function ThemePicker({ current, slug, themes }: { current: ThemeId; slug:
     setSelected(id);
   };
   const apply = () => start(async () => {
-    await setTheme(selected);
+    try { await setTheme(selected); } catch (e) { console.error(e); setFailed(true); return; }
     // recarga entera: el painel también cambia de colores y letras
     window.location.reload();
   });
@@ -30,6 +32,7 @@ export function ThemePicker({ current, slug, themes }: { current: ThemeId; slug:
     <div className="pn-split pn-theme-split">
       <div className="pn-card">
         <div className="pn-card-h"><h3>{t("Tema da página")}</h3><small className="pn-hint">{t("Seus clientes veem este estilo ao escanear o QR")}</small></div>
+        {failed && <p className="pn-error" role="alert">{t(OFFLINE_MSG)}</p>}
         <div className="pn-themes">
           {themes.map((th) => (
             <button key={th.id} className={`pn-theme${th.id === selected ? " on" : ""}`} onClick={() => pick(th.id)}>

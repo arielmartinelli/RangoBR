@@ -1,3 +1,5 @@
+import type { OptionGroup } from "../options";
+
 export const THEMES = ["boteco", "tropical", "gala", "madrugada"] as const;
 export type ThemeId = (typeof THEMES)[number];
 export type Plan = "cardapio" | "garcom";
@@ -25,6 +27,12 @@ export type Restaurant = {
   service_fee_pct: number;
   /** Rango Garçom: como se escolhe o garçom de uma mesa */
   assignment_mode: "sector" | "rotation";
+  /** clave Pix para cobrar (vacía = no se muestra el Pix) */
+  pix_key?: string;
+  pix_name?: string;
+  pix_city?: string;
+  /** 'open_table': el QR solo acepta pedidos si el equipo abrió la mesa (evita pedidos desde afuera) */
+  guest_orders?: "always" | "open_table";
   created_at: string;
   updated_at: string;
 };
@@ -42,6 +50,10 @@ export type Product = {
   photo_url: string;
   tag: string;
   available: boolean;
+  /** adicionales y punto de la carne, ver lib/options.ts */
+  options?: OptionGroup[];
+  /** "Glúten, leite…" */
+  allergens?: string;
   position: number;
   created_at: string;
   updated_at: string;
@@ -69,5 +81,5 @@ export type BillingUpdate = Partial<Pick<Restaurant, "plan" | "status" | "trial_
 /** lo que el superadmin puede cambiar de un restaurante (incluye dirección, plan y estado) */
 export type AdminRestaurantUpdate = Partial<Pick<Restaurant, "name" | "initials" | "tagline" | "theme" | "slug" | "plan" | "status" | "trial_ends_at">>;
 
-export type RestaurantUpdate = Partial<Pick<Restaurant, "service_fee_pct" | "assignment_mode" | "name" | "initials" | "tagline" | "theme" | "review_url" | "instagram" | "wifi_ssid" | "wifi_password" | "logo_url">>;
-export type ProductInput = Pick<Product, "category_id" | "name" | "description" | "price_cents" | "photo_url" | "tag" | "available">;
+export type RestaurantUpdate = Partial<Pick<Restaurant, "service_fee_pct" | "assignment_mode" | "pix_key" | "pix_name" | "pix_city" | "guest_orders" | "name" | "initials" | "tagline" | "theme" | "review_url" | "instagram" | "wifi_ssid" | "wifi_password" | "logo_url">>;
+export type ProductInput = Pick<Product, "category_id" | "name" | "description" | "price_cents" | "photo_url" | "tag" | "available" | "options" | "allergens">;

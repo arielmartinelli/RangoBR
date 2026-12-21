@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /** datos para escuchar cambios al instante (Supabase Realtime). null en modo demo: solo se consulta cada pocos segundos. */
 export type Realtime = { url: string; key: string; restaurantId: string } | null;
 
-export const fmt = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",");
+export const fmt = (c: number) => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const parseMoney = (v: string) => Math.round(Number(v.replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")) * 100) || 0;
 
 /** "agora", "3 min", "1 h 05" */
@@ -29,7 +29,8 @@ export function useNow(ms = 15000) {
 
 /** acción del equipo; devuelve el resultado o lanza el mensaje de error para mostrar */
 export async function act<T = unknown>(op: string, data: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch("/api/staff/action", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op, ...data }) });
+  const res = await fetch("/api/staff/action", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op, ...data }) })
+    .catch(() => { throw new Error("Sem conexão. Tente de novo."); });
   const body = await res.json().catch(() => ({}));
   if (res.status === 401) { location.href = "/painel/login"; throw new Error("Sessão expirada"); }
   if (!res.ok) throw new Error(body.error || "Sem conexão. Tente de novo.");
@@ -88,11 +89,34 @@ export function useLive<T>(params: Record<string, string | null | undefined> | n
   return { data, error, reload };
 }
 
+/** mantiene la pantalla encendida mientras esta vista está abierta (cocina: tablet o TV en la pared) */
+export function useWakeLock() {
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null, off = false;
+    const ask = async () => {
+      if (off || document.hidden || !("wakeLock" in navigator)) return;
+      try { lock = await navigator.wakeLock.request("screen"); if (off) lock.release(); } catch { /* batería baja o sin permiso */ }
+    };
+    ask();
+    // el navegador lo suelta al cambiar de pestaña: se vuelve a pedir al volver
+    document.addEventListener("visibilitychange", ask);
+    return () => { off = true; document.removeEventListener("visibilitychange", ask); lock?.release().catch(() => {}); };
+  }, []);
+}
+
+/** preferencia de este aparato (sonido, impresión): queda guardada al recargar */
+export function useDeviceFlag(key: string): [boolean, (v: boolean) => void] {
+  const [on, setOn] = useState(() => { try { return localStorage.getItem(key) === "1"; } catch { return false; } });
+  const set = (v: boolean) => { setOn(v); try { localStorage.setItem(key, v ? "1" : "0"); } catch { /* sin almacenamiento */ } };
+  return [on, set];
+}
+
 /** sonido corto (cocina y garçom). Los navegadores lo permiten recién después de un toque del usuario. */
 let ctx: AudioContext | null = null;
 export function unlockSound() {
   try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); } catch { /* sin audio */ }
 }
+export const soundReady = () => ctx?.state === "running";
 export function beep(kind: "new" | "call" | "ready" = "new") {
   try {
     if (!ctx || ctx.state !== "running") return;

@@ -5,7 +5,7 @@
    ===================================================================== */
 .rg-app {
   --bg: #F4EEE4; --surface: #FFFFFF; --ink: #1C1714; --muted: #6E655C; --border: rgba(28,23,20,.12);
-  --accent: #E8572A; --on-accent: #FFFFFF; --radius: 14px; --font-head: var(--font-display, system-ui); --head-weight: 800;
+  --accent: #C2461C; --on-accent: #FFFFFF; --radius: 14px; --font-head: var(--font-display, system-ui); --head-weight: 800;
   min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-body);
 }
 /* modo oscuro (elegido o del aparato); la cocina es oscura salvo que la persona elija "Claro" */
@@ -20,22 +20,22 @@ html[data-mode-pref="light"] .rg-app.rg-dark {
 
 /* estados de mesa / ítem (mismos colores en todas las pantallas) */
 .rg-free { --st: transparent; }
-.rg-busy { --st: #3E7BD6; }
-.rg-ready { --st: #2F9E5B; }
-.rg-call { --st: #E5484D; }
-.rg-bill { --st: #9B5DE5; }
-.rg-new { --st: #E8572A; }
+.rg-busy { --st: #2F69C0; }
+.rg-ready { --st: #1F7A45; }
+.rg-call { --st: #C93338; }
+.rg-bill { --st: #8247CC; }
+.rg-new { --st: #C2461C; }
 
 .rg-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
 .rg-chip.queued { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .rg-chip.preparing { background: rgba(232,163,61,.22); color: var(--ink); }
-.rg-chip.ready { background: #2F9E5B; color: #fff; }
+.rg-chip.ready { background: #1F7A45; color: #fff; }
 .rg-chip.delivered { background: transparent; border: 1px solid var(--border); }
 .rg-chip.canceled { text-decoration: line-through; }
 .rg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent) !important; font-weight: 700; font-size: 14.5px; transition: transform .12s, filter .2s; border: 0; }
 .rg-btn:active:not(:disabled) { transform: scale(.97); }
 .rg-btn.ghost { background: transparent; color: var(--ink) !important; border: 1px solid var(--border); }
-.rg-btn.ok { background: #2F9E5B; }
+.rg-btn.ok { background: #1F7A45; }
 .rg-btn.danger { background: transparent; color: #D0433A !important; border: 1px solid rgba(208,67,58,.35); }
 .rg-btn.sm { padding: 7px 11px; font-size: 13px; border-radius: calc(var(--radius) * .8); }
 .rg-btn.wide { width: 100%; }
@@ -100,7 +100,7 @@ html[data-mode-pref="light"] .rg-app.rg-dark {
 .rg-item .acts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .rg-ib { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .rg-ib svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.rg-ib.ok { border-color: #2F9E5B; background: #2F9E5B; color: #fff; }
+.rg-ib.ok { border-color: #1F7A45; background: #1F7A45; color: #fff; }
 .rg-ib.danger:hover, .rg-ib.danger:active { border-color: #C2452D; color: #C2452D; }
 .rg-ib:disabled { opacity: .45; }
 .rg-item.is-canceled .n b { text-decoration: line-through; color: var(--muted); }
@@ -137,7 +137,7 @@ html[data-mode-pref="light"] .rg-app.rg-dark {
 .rg-qty b { min-width: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* toast */
-.rg-toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 120; max-width: calc(100% - 32px); padding: 16px 22px; border-radius: 18px; background: #1C1714; color: #fff; font: 700 16px var(--font-body, system-ui); box-shadow: 0 16px 40px rgba(0,0,0,.3); transform: translateX(-50%); animation: rg-toast 2.8s cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
+.rg-toast { position: fixed; left: 50%; width: max-content; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 120; max-width: calc(100% - 32px); padding: 16px 22px; border-radius: 18px; background: #1C1714; color: #fff; font: 700 16px var(--font-body, system-ui); box-shadow: 0 16px 40px rgba(0,0,0,.3); transform: translateX(-50%); animation: rg-toast 2.8s cubic-bezier(.2,.8,.2,1) both; pointer-events: none; }
 @keyframes rg-toast { 0% { opacity: 0; transform: translate(-50%, 14px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 6px); } }
 
 /* interruptor (en el painel lo pone base.css del tema) */
@@ -164,7 +164,7 @@ html[data-mode-pref="light"] .rg-app.rg-dark {
 .rg-t .rg-t-flag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 104px) { .rg-t .rg-t-flag { padding: 3px; } .rg-t .rg-t-flag span { display: none; } }
 /* pedido nuevo o cambio en la mesa: cartelito naranja que titila suave */
-.rg-t-new { justify-self: start; max-width: 100%; padding: 2px 8px; border-radius: 99px; background: #E8572A; color: #fff; font-size: 10.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: rg-new 1.6s ease-in-out infinite; }
+.rg-t-new { justify-self: start; max-width: 100%; padding: 2px 8px; border-radius: 99px; background: #C2461C; color: #fff; font-size: 10.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: rg-new 1.6s ease-in-out infinite; }
 .rg-t.fresh { box-shadow: inset 0 4px 0 var(--st), 0 0 0 3px color-mix(in srgb, #E8572A 45%, transparent); }
 @keyframes rg-new { 50% { opacity: .72; } }
 @media (prefers-reduced-motion: reduce) { .rg-t-new { animation: none; } }
@@ -177,3 +177,54 @@ html[data-mode-pref="light"] .rg-app.rg-dark {
 .rg-by-state.rg-call h3, .rg-by-state.rg-bill h3 { color: var(--st); }
 .rg-t-sector { font-size: 11px !important; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; opacity: .75; }
 .rg-close-note { flex: 1; align-self: center; font-size: 12.5px; line-height: 1.35; color: var(--muted); text-align: right; }
+
+/* ---- contraste, foco y tamaños de toque ---- */
+html[data-mode="dark"] .rg-app, .rg-app.rg-dark { color-scheme: dark; }
+html[data-mode-pref="light"] .rg-app.rg-dark { color-scheme: light; }
+html[data-mode="dark"] :is(.rg-app, .panel-app) .rg-money .due b, html[data-mode="dark"] .rg-by-state:is(.rg-call, .rg-bill) h3 { color: var(--ink); }
+.rg-sheet:focus { outline: none; }
+.rg-btn.sm { min-height: 40px; }
+.rg-x { width: 44px; height: 44px; }
+.rg-x.sm { width: 34px; height: 34px; }
+.rg-ib { position: relative; width: 36px; height: 36px; }
+.rg-ib::after { content: ""; position: absolute; inset: -4px; }
+.rg-qty button { width: 42px; height: 42px; }
+.rg-cats button { min-height: 40px; }
+@media (max-width: 760px) { .rg-input, .rg-select { font-size: 16px; } }
+
+/* filtros del mapa en una sola fila que se desliza */
+.rg-floor-bar { display: flex; align-items: center; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+.rg-floor-bar > .rg-cats { flex: none; overflow: visible; }
+.rg-floor-bar > .rg-cats + .rg-cats { padding-left: 10px; border-left: 1px solid var(--border); }
+.rg-floor-view { margin-bottom: 0; }
+
+/* total fijo arriba de los botones de la mesa */
+.rg-sheet-f { flex-wrap: wrap; }
+.rg-sum { flex: 1 0 100%; display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 2px; font-size: 15px; font-weight: 700; }
+.rg-sum b { font: var(--head-weight, 800) 22px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.rg-block > h4 .rg-btn { text-transform: none; letter-spacing: 0; }
+
+/* lanzar pedido */
+.rg-tabpick { display: flex; flex-wrap: wrap; gap: 8px; }
+.rg-tabpick button { min-height: 44px; padding: 8px 14px; border-radius: 99px; border: 1.5px solid var(--border); background: transparent; font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
+.rg-tabpick button.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.rg-prod { flex-wrap: wrap; }
+.rg-prods { max-height: min(340px, 42dvh); }
+.rg-opts { flex-basis: 100%; display: grid; gap: 12px; padding: 10px 0 4px; border-top: 1px solid var(--border); }
+.rg-opts p { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+.rg-opts p small { font-weight: 500; color: var(--muted); }
+.rg-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.rg-line > span { display: grid; min-width: 0; font-size: 14.5px; overflow-wrap: anywhere; }
+.rg-line small { font-size: 13px; color: var(--muted); }
+.rg-line .rg-input { grid-column: 1 / -1; padding: 9px 12px; }
+.rg-picker-f { position: sticky; bottom: -20px; margin: 0 -18px -20px; padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+
+/* QR de Pix para mostrar al cliente */
+.rg-pix { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: var(--radius); border: 1px solid var(--border); }
+.rg-pix img, .rg-pix > span { flex: none; width: 168px; height: 168px; border-radius: 8px; background: #fff; }
+.rg-pix p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.rg-pix p b { display: block; margin-bottom: 4px; font-size: 16px; color: var(--ink); }
+@media (max-width: 420px) { .rg-pix { flex-direction: column; text-align: center; } .rg-pix img, .rg-pix > span { width: 220px; height: 220px; } }
+/* con un plato abierto para elegir opciones, la lista no tiene su propio scroll */
+.rg-prods:has(.rg-opts) { max-height: none; overflow: visible; }
+.rg-t-new { white-space: normal; border-radius: 9px; line-height: 1.25; }

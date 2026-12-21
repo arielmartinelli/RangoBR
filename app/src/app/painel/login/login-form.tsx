@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/components/safe-action";
 import { useT } from "@/components/lang";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,7 @@ const Eye = ({ open }: { open: boolean }) => (
  */
 export function LoginForm({ children, footer, team }: { children?: ReactNode; footer?: ReactNode; team?: { slug: string; name: string } | null }) {
   const t = useT();
-  const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
+  const [state, action, pending] = useActionState<LoginState, FormData>(safeAction(login), {});
   // equipo (garçom, cozinha, recepção): usuario + senha. Dueño y gerente: e-mail + contraseña
   const [mode, setMode] = useState<"email" | "team">(team ? "team" : "email");
   const [entering, setEntering] = useState(false);

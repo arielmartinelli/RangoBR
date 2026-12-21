@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { DemoBack } from "@/components/demo-back";
 import { ThemeMount, type PublicMenu } from "@/components/theme-mount";
 import { DEMO_RESTAURANT_ID } from "@/lib/db/seed";
 import { db } from "@/lib/db";
 import { guestTable } from "@/lib/ops/service";
+import { parseOptions } from "@/lib/options";
+import { guestLang } from "@/lib/guest-lang";
 import { baseCss, THEME_META, themeCss } from "@/lib/themes";
 
 type Props = { params: Promise<{ slug: string; token: string }> };
@@ -39,7 +41,7 @@ export default async function TablePage({ params }: Props) {
       instagram: r.instagram, wifi_ssid: r.wifi_ssid, wifi_password: r.wifi_password, logo_url: r.logo_url,
     },
     categories: menu.categories.map(({ id, name }) => ({ id, name })),
-    products: menu.products.map(({ id, category_id, name, description, price_cents, photo_url, tag }) => ({ id, category_id, name, description, price_cents, photo_url, tag })),
+    products: menu.products.map(({ id, category_id, name, description, price_cents, photo_url, tag, options, allergens }) => ({ id, category_id, name, description, price_cents, photo_url, tag, options: parseOptions(options), allergens: allergens ?? "" })),
     plan: r.plan,
     service_fee_pct: r.service_fee_pct ?? 10,
   };
@@ -49,7 +51,7 @@ export default async function TablePage({ params }: Props) {
       <link rel="stylesheet" href={THEME_META[r.theme].fonts} precedence="fonts" />
       <link rel="stylesheet" href={baseCss()} precedence="base" />
       <link rel="stylesheet" href={themeCss(r.theme)} precedence="theme" />
-      <ThemeMount theme={r.theme} data={data} table={table.label} orderApi={`/api/mesa/${r.slug}/${token}`} />
+      <ThemeMount theme={r.theme} data={data} table={table.label} lang={guestLang(await headers())} orderApi={`/api/mesa/${r.slug}/${token}`} />
       {isDemo && <DemoBack lang={lang} />}
     </>
   );

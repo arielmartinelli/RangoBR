@@ -25,12 +25,13 @@ export async function POST(req: NextRequest) {
       // operación
       case "item_status": await ops.setItemStatus(ctx, strs(b.ids), s(b.status) as ItemStatus); break;
       case "resolve_call": await ops.resolveCall(ctx, s(b.id)); break;
-      case "order": await ops.staffOrder(ctx, s(b.table_id), s(b.tab), Array.isArray(b.items) ? b.items : []); break;
+      case "order": await ops.staffOrder(ctx, s(b.table_id), s(b.tab), Array.isArray(b.items) ? b.items : [], s(b.ref) || null); break;
+      case "table_open": await ops.openTable(ctx, s(b.table_id)); break;
       case "on_shift": await ops.setOnShift(ctx, Boolean(b.on), s(b.user_id) || ctx.userId); break;
       case "assign": await ops.assignWaiter(ctx, s(b.session_id), s(b.waiter_id) || null); break;
-      case "payment_add": await ops.addPayment(ctx, s(b.session_id), s(b.method) as PayMethod, n(b.amount_cents), n(b.fee_cents)); break;
+      case "payment_add": await ops.addPayment(ctx, s(b.session_id), s(b.method) as PayMethod, n(b.amount_cents), b.with_fee === undefined ? n(b.fee_cents) > 0 : Boolean(b.with_fee)); break;
       case "payment_remove": await ops.removePayment(ctx, s(b.id)); break;
-      case "close": await ops.closeSession(ctx, s(b.session_id)); break;
+      case "close": await ops.closeSession(ctx, s(b.session_id), b.force === true); break;
       case "push_sub": await ops.savePushSubscription(ctx, b.sub as Parameters<typeof ops.savePushSubscription>[1]); break;
       // configuración
       case "sector_add": await ops.addSector(ctx, s(b.name)); break;
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
       case "staff_update": await ops.updateStaff(ctx, s(b.user_id), { ...(b.name !== undefined ? { name: s(b.name) } : {}), ...(b.role !== undefined ? { role: s(b.role) as Role } : {}), ...(b.password ? { password: s(b.password) } : {}) }); break;
       case "staff_sectors": await ops.setStaffSectors(ctx, s(b.user_id), strs(b.sectors)); break;
       case "staff_remove": await ops.removeStaff(ctx, s(b.user_id)); break;
-      case "settings": await ops.saveGarcomSettings(ctx, { ...(b.assignment_mode !== undefined ? { assignment_mode: s(b.assignment_mode) } : {}), ...(b.service_fee_pct !== undefined ? { service_fee_pct: n(b.service_fee_pct) } : {}) }); break;
+      case "settings": await ops.saveGarcomSettings(ctx, { ...(b.assignment_mode !== undefined ? { assignment_mode: s(b.assignment_mode) } : {}), ...(b.service_fee_pct !== undefined ? { service_fee_pct: n(b.service_fee_pct) } : {}), ...(b.pix_key !== undefined ? { pix_key: s(b.pix_key), pix_name: s(b.pix_name), pix_city: s(b.pix_city) } : {}), ...(b.guest_orders !== undefined ? { guest_orders: s(b.guest_orders) } : {}) }); break;
       default: return NextResponse.json({ error: "Ação inválida." }, { status: 400 });
     }
     if (b.op === "settings") { revalidatePath("/painel", "layout"); revalidatePath(`/${ctx.restaurant.slug}`); }

@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY, SUPABASE_URL } from "../env";
 import { REMEMBER_COOKIE, rememberFrom, withRemember } from "../remember";
 import { trialEndsFrom } from "../billing";
+import { brDayStart } from "../time";
 import { emptyDays, initialsOf, swapPositions, type Repo } from "./repo";
 import type { Category, Product, Restaurant, SessionUser } from "./types";
 
@@ -23,10 +24,23 @@ async function sb(rememberOverride?: boolean) {
   });
 }
 
-/** cliente con clave de servicio: solo para crear usuarios desde el superadmin */
+/** cliente con clave de servicio: crear usuarios desde el superadmin y armar la página pública (ver publicDb) */
 function service() {
   if (!SUPABASE_SERVICE_KEY) throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY para crear usuários");
   return createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSession: false } });
+}
+
+/**
+ * Lectura de la página pública. El público no puede leer las tablas con la clave pública (ahí está la clave
+ * del Wi-Fi de cada local, ver supabase/fase5-cerrar-lectura.sql): las lee el servidor, solo del local pedido.
+ */
+const publicDb = async () => (SUPABASE_SERVICE_KEY ? service() : await sb());
+
+/** borra fotos del bucket que ya no usa nadie; si falla no pasa nada (queda un archivo de más) */
+async function dropPhotos(rid: string, urls: (string | undefined)[]) {
+  const keys = urls.map((u) => u?.split("/object/public/menu/")[1]).filter((k): k is string => Boolean(k?.startsWith(`${rid}/`)));
+  if (!keys.length) return;
+  try { await (await sb()).storage.from("menu").remove(keys); } catch { /* queda el archivo */ }
 }
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
@@ -36,11 +50,11 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 
 export const supabaseRepo: Repo = {
   async getRestaurantBySlug(slug) {
-    const db = await sb();
+    const db = await publicDb();
     return check(await db.from("restaurants").select("*").eq("slug", slug).maybeSingle()) as Restaurant | null;
   },
   async getPublicMenu(rid) {
-    const db = await sb();
+    const db = await publicDb();
     const [c, p] = await Promise.all([
       db.from("categories").select("*").eq("restaurant_id", rid).order("position"),
       db.from("products").select("*").eq("restaurant_id", rid).eq("available", true).order("position"),
@@ -84,13 +98,15 @@ export const supabaseRepo: Repo = {
   },
   async createCategory(rid, name) {
     const list = await this.listCategories(rid);
-    check(await (await sb()).from("categories").insert({ restaurant_id: rid, name, position: list.length }));
+    check(await (await sb()).from("categories").insert({ restaurant_id: rid, name, position: Math.max(-1, ...list.map((c) => c.position)) + 1 }));
   },
   async renameCategory(rid, id, name) {
     check(await (await sb()).from("categories").update({ name }).eq("id", id).eq("restaurant_id", rid));
   },
   async deleteCategory(rid, id) {
+    const photos = (await this.listProducts(rid)).filter((p) => p.category_id === id).map((p) => p.photo_url);
     check(await (await sb()).from("categories").delete().eq("id", id).eq("restaurant_id", rid));
+    await dropPhotos(rid, photos);
   },
   async moveCategory(rid, id, dir) {
     const db = await sb();
@@ -102,13 +118,18 @@ export const supabaseRepo: Repo = {
   },
   async createProduct(rid, input) {
     const list = await this.listProducts(rid);
-    check(await (await sb()).from("products").insert({ ...input, restaurant_id: rid, position: list.length }));
+    check(await (await sb()).from("products").insert({ ...input, restaurant_id: rid, position: Math.max(-1, ...list.map((p) => p.position)) + 1 }));
   },
   async updateProduct(rid, id, input) {
-    check(await (await sb()).from("products").update(input).eq("id", id).eq("restaurant_id", rid));
+    const db = await sb();
+    const old = input.photo_url === undefined ? null : (await db.from("products").select("photo_url").eq("id", id).eq("restaurant_id", rid).maybeSingle()).data as { photo_url: string } | null;
+    check(await db.from("products").update(input).eq("id", id).eq("restaurant_id", rid));
+    if (old && old.photo_url !== input.photo_url) await dropPhotos(rid, [old.photo_url]);
   },
   async deleteProduct(rid, id) {
-    check(await (await sb()).from("products").delete().eq("id", id).eq("restaurant_id", rid));
+    const db = await sb();
+    const gone = check(await db.from("products").delete().eq("id", id).eq("restaurant_id", rid).select("photo_url")) as { photo_url: string }[];
+    await dropPhotos(rid, gone.map((p) => p.photo_url));
   },
   async moveProduct(rid, id, dir) {
     const db = await sb();
@@ -117,6 +138,16 @@ export const supabaseRepo: Repo = {
     if (!p) return;
     const list = all.filter((x) => x.category_id === p.category_id);
     for (const [pid, pos] of swapPositions(list, id, dir)) check(await db.from("products").update({ position: pos }).eq("id", pid).eq("restaurant_id", rid));
+  },
+  async sortProducts(rid, ids) {
+    const db = await sb();
+    const list = (await this.listProducts(rid)).filter((p) => ids.includes(p.id));
+    const slots = list.map((p) => p.position).sort((a, b) => a - b);
+    const next = ids.filter((id) => list.some((p) => p.id === id));
+    // si hubiera posiciones repetidas, se abren para que el orden quede fijo
+    slots.forEach((_, i) => { if (i && slots[i] <= slots[i - 1]) slots[i] = slots[i - 1] + 1; });
+    const res = await Promise.all(next.map((id, i) => db.from("products").update({ position: slots[i] }).eq("id", id).eq("restaurant_id", rid)));
+    res.forEach(check);
   },
   async uploadPhoto(rid, file) {
     const db = await sb();
@@ -127,12 +158,11 @@ export const supabaseRepo: Repo = {
   },
   async stats(rid, days) {
     const db = await sb();
-    const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
-    const rows = check(await db.from("events").select("type, created_at").eq("restaurant_id", rid).gte("created_at", since).limit(50000)) as { type: string; created_at: string }[];
     const out = emptyDays(days);
+    const rows = check(await db.rpc("event_stats", { p_restaurant: rid, p_since: brDayStart(out[0].day) })) as { day: string; type: string; total: number }[];
     for (const r of rows) {
-      const d = out.find((x) => x.day === r.created_at.slice(0, 10));
-      if (d && r.type in d) (d as unknown as Record<string, number>)[r.type]++;
+      const d = out.find((x) => x.day === r.day);
+      if (d && r.type in d) (d as unknown as Record<string, number>)[r.type] = Number(r.total);
     }
     return out;
   },
@@ -149,13 +179,22 @@ export const supabaseRepo: Repo = {
     const ownerIsNew = Boolean(created.data.user);
     if (created.data.user) userId = created.data.user.id;
     else {
-      const list = await admin.auth.admin.listUsers({ perPage: 1000 });
-      userId = list.data.users.find((u) => u.email?.toLowerCase() === ownerEmail.toLowerCase())?.id;
+      for (let page = 1; page <= 50 && !userId; page++) {
+        const list = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+        userId = list.data.users.find((u) => u.email?.toLowerCase() === ownerEmail.toLowerCase())?.id;
+        if (list.data.users.length < 1000) break;
+      }
     }
     if (!userId) throw new Error(created.error?.message ?? "Não foi possível criar o usuário");
     const r = check(await admin.from("restaurants").insert({ slug, name, initials: initialsOf(name), plan, theme, status: "trial", trial_ends_at: trialEndsFrom() }).select("id").single()) as { id: string };
-    check(await admin.from("members").insert({ restaurant_id: r.id, user_id: userId, role: "owner", name: ownerName, email: ownerEmail }));
-    check(await admin.from("categories").insert({ restaurant_id: r.id, name: "Cardápio", position: 0 }));
+    try {
+      check(await admin.from("members").insert({ restaurant_id: r.id, user_id: userId, role: "owner", name: ownerName, email: ownerEmail }));
+      check(await admin.from("categories").insert({ restaurant_id: r.id, name: "Cardápio", position: 0 }));
+    } catch (e) {
+      // que no quede un restaurante a medias ocupando la dirección
+      await admin.from("restaurants").delete().eq("id", r.id);
+      throw e;
+    }
     return { restaurantId: r.id, ownerId: userId, ownerIsNew };
   },
   async adminUpdateRestaurant(id, patch) {

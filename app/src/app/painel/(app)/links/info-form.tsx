@@ -1,5 +1,6 @@
 "use client";
 
+import { safeAction } from "@/components/safe-action";
 import { useT } from "@/components/lang";
 import { useActionState, useEffect, useRef } from "react";
 import { saveInfo, type FormState } from "../actions";
@@ -10,7 +11,7 @@ type Info = { name: string; initials: string; tagline: string; review_url: strin
 
 export function InfoForm({ r }: { r: Info }) {
   const t = useT();
-  const [state, action, pending] = useActionState<FormState, FormData>(saveInfo, {});
+  const [state, action, pending] = useActionState<FormState, FormData>(safeAction(saveInfo), {});
   const toast = useToast();
   // si hubo error, se vuelve a mostrar lo que se escribió (React limpia el formulario al terminar la acción)
   const v = (k: keyof Info) => state.values?.[k] ?? r[k];

@@ -2,7 +2,7 @@
 
 import { useT } from "@/components/lang";
 import { Icon } from "@/app/painel/(app)/icons";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { fmt, since } from "./client";
 
 export type FloorTable = {
@@ -26,7 +26,7 @@ function readSeen(): Record<string, string> {
   try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}"); } catch { return {}; }
 }
 
-export function Legend() {
+function Legend() {
   const t = useT();
   return (
     <div className="rg-legend">
@@ -50,7 +50,7 @@ const BY_STATE: { state: FloorTable["state"]; name: string }[] = [
 const VIEW_KEY = "rango_floor_view";
 
 /** mapa de mesas: por situación (llamando, cuenta, listo, ocupada, libre) o por praça */
-export function FloorMap({ tables, sectors, now, me, onOpen }: { tables: FloorTable[]; sectors: Sector[]; now: number; me?: string; onOpen: (id: string) => void }) {
+export function FloorMap({ tables, sectors, now, me, onOpen, filter }: { tables: FloorTable[]; sectors: Sector[]; now: number; me?: string; onOpen: (id: string) => void; /** botones extra en la misma fila (ej. Minhas / Todas) */ filter?: ReactNode }) {
   const t = useT();
   const [seen, setSeen] = useState<Record<string, string>>(readSeen);
   const isNew = (tb: FloorTable) => {
@@ -74,13 +74,15 @@ export function FloorMap({ tables, sectors, now, me, onOpen }: { tables: FloorTa
     : [...sectors.map((s) => ({ id: s.id, name: s.name })), { id: "", name: sectors.length ? t("Sem praça") : t("Mesas") }]
       .map((g) => ({ ...g, state: null, tables: tables.filter((tb) => (tb.sector_id ?? "") === g.id) }))
       .filter((g) => g.tables.length);
-  if (!tables.length) return <p className="rg-empty">{t("Nenhuma mesa cadastrada ainda. O dono cadastra em Painel → Mesas e QR.")}</p>;
+  if (!tables.length) return <>{filter && <div className="rg-floor-bar">{filter}</div>}<p className="rg-empty">{filter ? t("Nenhuma mesa com você agora.") : t("Nenhuma mesa cadastrada ainda. O dono cadastra em Painel → Mesas e QR.")}</p></>;
   return (
     <>
-      <div className="rg-cats rg-floor-view" role="tablist" aria-label={t("Organizar mesas")}>
+      <div className="rg-floor-bar">{filter}<div className="rg-cats rg-floor-view" role="tablist" aria-label={t("Organizar mesas")}>
         <button role="tab" aria-selected={view === "state"} className={view === "state" ? "on" : ""} onClick={() => pickView("state")}>{t("Por situação")}</button>
         <button role="tab" aria-selected={view === "sector"} className={view === "sector" ? "on" : ""} onClick={() => pickView("sector")}>{t("Por praça")}</button>
-      </div>
+      </div></div>
+      {/* por situación, cada grupo ya dice qué es: la leyenda de colores solo hace falta por praça */}
+      {view === "sector" && <Legend />}
       {groups.map((g) => {
         const busy = g.tables.filter((t) => t.state !== "free").length;
         return (

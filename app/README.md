@@ -52,6 +52,7 @@ Las mesas del demo se abren en `/boteco-da-vila/m/demo-mesa-1` … `demo-mesa-12
 
 1. Crear el proyecto en Supabase.
 2. En **SQL Editor**, correr `supabase/schema.sql` (tablas, RLS, bucket `menu`, `track_event` y, al final, todo el Rango Garçom). Si la base ya tenía la fase 1, alcanza con `supabase/fase2-garcom.sql`.
+   - **Base que ya estaba en uso, pasar a la fase 5** (Pix, adicionales, caja diaria, pedido atómico): correr `supabase/fase5-mejoras.sql` **antes** de publicar la versión nueva y `supabase/fase5-cerrar-lectura.sql` **después** (cierra la lectura pública de la clave del Wi-Fi; si se corre antes, la versión vieja deja de mostrar el cardápio).
 3. Opcional: correr `supabase/seed.sql` para el restaurante demo (con praças, mesas y telas). Se regenera con `npm run seed:sql`; con `SEED_SITE_URL=https://tu-dominio` las fotos apuntan a ese dominio.
 4. Crear tu usuario en **Authentication** y hacerte superadmin:
    `insert into public.platform_admins (user_id) values ('<tu id>');`

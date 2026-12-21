@@ -25,7 +25,9 @@ export async function requireRestaurant(roles: Role[] = ["owner", "manager"]) {
   const chosen = (await cookies()).get(RESTAURANT_COOKIE)?.value;
   const restaurant = restaurants.find((r) => r.id === chosen) ?? restaurants[0];
   // el rol decide qué partes del painel ve cada uno (garçom y cozinha tienen sus propias pantallas)
-  const role: Role = user.platformAdmin ? "owner" : ((await listMembers(restaurant.id)).find((m) => m.user_id === user.id)?.role ?? "owner");
+  const role: Role | undefined = user.platformAdmin ? "owner" : ((await listMembers(restaurant.id)).find((m) => m.user_id === user.id)?.role);
+  // sin fila en el equipo no hay permisos (antes quedaba como dueño)
+  if (!role) redirect("/painel/login?erro=sem-acesso");
   if (!roles.includes(role)) redirect(role === "waiter" ? "/garcom" : role === "kitchen" ? "/cozinha" : role === "cashier" && restaurant.plan === "garcom" ? "/painel/salao" : "/painel/login?erro=sem-acesso");
   return { user, restaurant, restaurants, role };
 }

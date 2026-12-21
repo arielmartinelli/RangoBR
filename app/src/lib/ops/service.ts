@@ -1,8 +1,11 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { isOpen } from "../billing";
 import { db } from "../db";
 import type { Category, Product, Restaurant } from "../db/types";
+import { parseOptions, resolveOptions } from "../options";
+import { normPixKey, pixCode } from "../pix";
+import { addDays, businessDay, businessRange, isDay } from "../time";
 import { normUsername, STAFF_PASSWORD_MIN, staffEmail, staffUsername, USERNAME_RE } from "../staff-id";
 import { OpsError } from "./errors";
 import { notify } from "./push";
@@ -84,12 +87,13 @@ async function pickWaiter(r: Restaurant, table: DiningTable): Promise<string | n
   return pool[0].user_id;
 }
 
-async function openSession(r: Restaurant, table: DiningTable, waiterId?: string | null): Promise<TableSession> {
+/** `unconfirmed`: la abre un llamado del QR en un local que solo toma pedidos en mesas abiertas por el equipo */
+async function openSession(r: Restaurant, table: DiningTable, waiterId?: string | null, unconfirmed = false): Promise<TableSession> {
   const [cur] = await store.list<TableSession>("table_sessions", { match: { restaurant_id: r.id, table_id: table.id, status: "open" } });
   if (cur) return cur;
   const waiter = waiterId ?? (await pickWaiter(r, table));
   try {
-    const [s] = await store.insert<TableSession>("table_sessions", { restaurant_id: r.id, table_id: table.id, waiter_id: waiter, status: "open", opened_at: now() });
+    const [s] = await store.insert<TableSession>("table_sessions", { restaurant_id: r.id, table_id: table.id, waiter_id: waiter, status: "open", opened_at: now(), ...(unconfirmed ? { guest_ok: false } : {}) });
     if (waiter) await store.update("members", { restaurant_id: r.id, user_id: waiter }, { last_assigned_at: now() });
     return s;
   } catch (e) {
@@ -116,20 +120,27 @@ async function tabFor(rid: string, sessionId: string, label: string): Promise<Ta
   return t;
 }
 
-export type OrderLine = { product_id: string; qty: number; notes?: string };
+export type OrderLine = { product_id: string; qty: number; notes?: string; options?: string[] };
+const needsOpenTable = (r: Restaurant) => r.guest_orders === "open_table";
 
-async function placeOrder(r: Restaurant, table: DiningTable, tabLabel: string, lines: OrderLine[], source: Order["source"], by: string | null, waiterIfNew?: string | null) {
+async function placeOrder(r: Restaurant, table: DiningTable, tabLabel: string, lines: OrderLine[], source: Order["source"], by: string | null, ref: string | null, waiterIfNew?: string | null) {
   if (!Array.isArray(lines) || !lines.length) fail("O pedido está vazio.");
   if (lines.length > 30) fail("Pedido grande demais. Envie em duas vezes.");
-  const qtyOf = new Map<string, { qty: number; notes: string }[]>();
   for (const l of lines) {
     const qty = Math.floor(Number(l.qty));
     if (typeof l.product_id !== "string" || !(qty >= 1 && qty <= 20)) fail("Quantidade inválida.");
-    const list = qtyOf.get(l.product_id) ?? [];
-    list.push({ qty, notes: String(l.notes ?? "").replace(/\s+/g, " ").trim().slice(0, 140) });
-    qtyOf.set(l.product_id, list);
   }
-  const ids = [...qtyOf.keys()];
+  // reintento de un envío que ya entró (doble toque o señal cortada): se responde lo mismo, sin otro pedido
+  const clientRef = ref && /^[A-Za-z0-9-]{8,64}$/.test(ref) ? ref : null;
+  const again = async () => {
+    const [o] = await store.list<Order>("orders", { match: { restaurant_id: r.id, client_ref: clientRef }, limit: 1 });
+    const [s] = o ? await store.list<TableSession>("table_sessions", { match: { id: o.session_id } }) : [];
+    const [t] = o?.tab_id ? await store.list<Tab>("tabs", { match: { id: o.tab_id } }) : [];
+    return s?.table_id === table.id && t ? { session: s, tab: t } : null;
+  };
+  if (clientRef) { const sent = await again(); if (sent) return sent; }
+
+  const ids = [...new Set(lines.map((l) => l.product_id))];
   const [products, categories] = await Promise.all([
     store.list<Product>("products", { match: { restaurant_id: r.id }, in: { id: ids } }),
     store.list<Category>("categories", { match: { restaurant_id: r.id } }),
@@ -139,6 +150,12 @@ async function placeOrder(r: Restaurant, table: DiningTable, tabLabel: string, l
     if (!p) fail("Um dos itens não existe mais. Atualize o cardápio.");
     if (!p!.available) fail(`${p!.name} acabou de esgotar. Tire do pedido e envie de novo.`);
   }
+  const wanted = lines.map((l) => {
+    const p = products.find((x) => x.id === l.product_id)!;
+    const opt = resolveOptions(parseOptions(p.options), l.options);
+    if (!opt.ok) return fail(`${p.name}: confira a escolha de “${opt.group}”.`);
+    return { p, qty: Math.floor(Number(l.qty)), notes: String(l.notes ?? "").replace(/\s+/g, " ").trim().slice(0, 140), opt };
+  });
 
   const session = await openSession(r, table, waiterIfNew);
   if (!session.waiter_id) {
@@ -155,16 +172,12 @@ async function placeOrder(r: Restaurant, table: DiningTable, tabLabel: string, l
   if (source === "customer" && recent.length >= 5) fail("Muitos pedidos seguidos. Espere um minutinho ou chame o garçom.");
 
   const tab = await tabFor(r.id, session.id, tabLabel || `Mesa ${table.label}`);
-  const [order] = await store.insert<Order>("orders", { restaurant_id: r.id, session_id: session.id, tab_id: tab.id, source, created_by: by, created_at: now() });
-  const rows = ids.flatMap((id) => {
-    const p = products.find((x) => x.id === id)!;
-    const station = categories.find((c) => c.id === p.category_id)?.station_id ?? null;
-    return qtyOf.get(id)!.map((l) => ({
-      restaurant_id: r.id, order_id: order.id, session_id: session.id, tab_id: tab.id, product_id: p.id,
-      name: p.name, qty: l.qty, unit_price_cents: p.price_cents, notes: l.notes, station_id: station, status: "queued", created_at: now(),
-    }));
-  });
-  await store.insert("order_items", rows);
+  const rows = wanted.map(({ p, qty, notes, opt }) => ({
+    product_id: p.id, name: p.name, qty, unit_price_cents: p.price_cents + opt.extra, notes, options: opt.label,
+    station_id: categories.find((c) => c.id === p.category_id)?.station_id ?? null,
+  }));
+  const isNew = await store.placeOrder({ id: randomUUID(), restaurant_id: r.id, session_id: session.id, tab_id: tab.id, source, created_by: by, client_ref: clientRef }, rows);
+  if (!isNew) return (await again()) ?? { session, tab };
 
   const summary = rows.map((x) => `${x.qty}× ${x.name}`).join(", ");
   if (source === "customer") {
@@ -172,7 +185,7 @@ async function placeOrder(r: Restaurant, table: DiningTable, tabLabel: string, l
   } else if (session.waiter_id && by && by !== session.waiter_id) {
     await notify(r.id, [session.waiter_id], { title: `Mesa ${table.label} · pedido lançado`, body: `${tab.label}: ${summary}`.slice(0, 180), tag: `pedido-${table.id}` });
   }
-  return { session, tab, order };
+  return { session, tab };
 }
 
 /* ============================== cliente en la mesa ============================== */
@@ -188,14 +201,18 @@ export async function guestTable(slug: string, token: string): Promise<GuestCtx 
   return table ? { restaurant, table } : null;
 }
 
-export async function guestOrder(g: GuestCtx, tabLabel: string, lines: OrderLine[]) {
-  const { tab, session } = await placeOrder(g.restaurant, g.table, tabLabel, lines, "customer", null);
+export async function guestOrder(g: GuestCtx, tabLabel: string, lines: OrderLine[], ref: string | null = null) {
+  if (needsOpenTable(g.restaurant)) {
+    const [s] = await store.list<TableSession>("table_sessions", { match: { restaurant_id: g.restaurant.id, table_id: g.table.id, status: "open" } });
+    if (!s || s.guest_ok === false) fail("Chame o garçom para abrir a mesa. Depois é só enviar o pedido.");
+  }
+  const { tab, session } = await placeOrder(g.restaurant, g.table, tabLabel, lines, "customer", null, ref);
   return { session_id: session.id, tab: tab.label };
 }
 
 export async function guestCall(g: GuestCtx, type: CallType, note = "") {
   if (type !== "waiter" && type !== "bill") fail("Chamado inválido.");
-  const session = await openSession(g.restaurant, g.table);
+  const session = await openSession(g.restaurant, g.table, undefined, needsOpenTable(g.restaurant));
   const clean = note.replace(/\s+/g, " ").trim().slice(0, 120);
   const [open] = await store.list<ServiceCall>("service_calls", { match: { restaurant_id: g.restaurant.id, session_id: session.id, type, status: "open" } });
   if (open) {
@@ -219,23 +236,52 @@ export type GuestState = {
   subtotal_cents: number;
   service_fee_pct: number;
   calls: { waiter: boolean; bill: boolean };
+  /** lo que ya se pagó y lo que falta (con servicio) */
+  paid_cents: number;
+  due_cents: number;
+  /** false: el equipo todavía no abrió la mesa */
+  can_order: boolean;
+  /** Pix copia e cola: todo lo que falta y cada comanda */
+  pix: { all: string; tabs: Record<string, string> } | null;
 };
+
+/**
+ * La cuenta de una mesa. Un pago sin servicio cubre consumo sin sumar el 10%, así que quien no lo paga
+ * no deja la mesa debiendo; el servicio se calcula solo sobre el consumo que falta pagar.
+ */
+function billOf(items: Pick<OrderItem, "status" | "qty" | "unit_price_cents">[], payments: Pick<Payment, "amount_cents" | "service_fee_cents">[], pct: number) {
+  const subtotal = items.filter((i) => i.status !== "canceled").reduce((t, i) => t + i.qty * i.unit_price_cents, 0);
+  const paid = payments.reduce((t, p) => t + p.amount_cents, 0);
+  const feePaid = payments.reduce((t, p) => t + p.service_fee_cents, 0);
+  /** consumo sin pagar */
+  const left = Math.max(0, subtotal - (paid - feePaid));
+  const feeLeft = Math.round((left * pct) / 100);
+  return { subtotal, paid, fee: feePaid + feeLeft, left, due: left + feeLeft, total: paid + left + feeLeft };
+}
 
 /** lo que la mesa pidió hasta ahora y en qué estado está (para la pantalla del cliente) */
 export async function guestState(g: GuestCtx): Promise<GuestState> {
   const [session] = await store.list<TableSession>("table_sessions", { match: { restaurant_id: g.restaurant.id, table_id: g.table.id, status: "open" } });
   const base = { table: g.table.label, service_fee_pct: g.restaurant.service_fee_pct ?? 10 };
-  if (!session) return { ...base, session_id: null, items: [], subtotal_cents: 0, calls: { waiter: false, bill: false } };
-  const [items, tabs, calls] = await Promise.all([
+  if (!session) return { ...base, session_id: null, items: [], subtotal_cents: 0, calls: { waiter: false, bill: false }, paid_cents: 0, due_cents: 0, can_order: !needsOpenTable(g.restaurant), pix: null };
+  const [items, payments, tabs, calls] = await Promise.all([
     sessionItems(g.restaurant.id, [session.id]),
+    store.list<Payment>("payments", { match: { restaurant_id: g.restaurant.id, session_id: session.id } }),
     store.list<Tab>("tabs", { match: { restaurant_id: g.restaurant.id, session_id: session.id } }),
     store.list<ServiceCall>("service_calls", { match: { restaurant_id: g.restaurant.id, session_id: session.id, status: "open" } }),
   ]);
+  // si nadie del equipo tiene la app abierta, el celular del cliente también dispara el aviso a todos
+  await escalate(g.restaurant.id, calls, [g.table]);
   const live = items.filter((i) => i.status !== "canceled");
+  const bill = billOf(live, payments, base.service_fee_pct);
+  const all = pixCode(g.restaurant, bill.due);
+  const tabTotal = (id: string | null) => { const s = live.filter((i) => i.tab_id === id).reduce((t, i) => t + i.qty * i.unit_price_cents, 0); return Math.min(bill.due, s + Math.round((s * base.service_fee_pct) / 100)); };
   return {
     ...base,
+    paid_cents: bill.paid, due_cents: bill.due, can_order: !needsOpenTable(g.restaurant) || session.guest_ok !== false,
+    pix: all ? { all, tabs: Object.fromEntries(tabs.map((t) => [t.label, pixCode(g.restaurant, tabTotal(t.id)) ?? ""])) } : null,
     session_id: session.id,
-    items: live.map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: i.notes, status: i.status, tab: tabs.find((t) => t.id === i.tab_id)?.label ?? "", unit_price_cents: i.unit_price_cents, at: i.created_at })),
+    items: live.map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: [i.options, i.notes].filter(Boolean).join(" · "), status: i.status, tab: tabs.find((t) => t.id === i.tab_id)?.label ?? "", unit_price_cents: i.unit_price_cents, at: i.created_at })),
     subtotal_cents: live.reduce((t, i) => t + i.qty * i.unit_price_cents, 0),
     calls: { waiter: calls.some((c) => c.type === "waiter"), bill: calls.some((c) => c.type === "bill") },
   };
@@ -293,8 +339,11 @@ async function floor(ctx: StaffCtx) {
 export async function salaoView(ctx: StaffCtx) {
   must(ctx, "owner", "manager", "cashier");
   const f = await floor(ctx);
-  const closedToday = await store.list<TableSession>("table_sessions", { match: { restaurant_id: ctx.restaurant.id, status: "closed" }, gte: { closed_at: new Date(new Date().setHours(0, 0, 0, 0)).toISOString() } });
-  const paidToday = closedToday.length ? await store.list<Payment>("payments", { match: { restaurant_id: ctx.restaurant.id }, in: { session_id: closedToday.map((s) => s.id) } }) : [];
+  const { from } = businessRange(businessDay());
+  const [closedToday, paidToday] = await Promise.all([
+    store.list<TableSession>("table_sessions", { match: { restaurant_id: ctx.restaurant.id, status: "closed" }, gte: { closed_at: from } }),
+    store.list<Payment>("payments", { match: { restaurant_id: ctx.restaurant.id }, gte: { created_at: from } }),
+  ]);
   return {
     tables: f.tables, sectors: f.sectors,
     waiters: f.members.filter((m) => m.role === "waiter").map((m) => ({ id: m.user_id, name: memberName(m), on_shift: m.on_shift })),
@@ -314,7 +363,7 @@ export async function garcomView(ctx: StaffCtx) {
     .map((c) => ({ id: c.id, type: c.type, note: c.note, at: c.created_at, escalated: c.escalated, table: tableOf(c.session_id)?.label ?? "?", table_id: c.table_id }));
   const ready = f.items
     .filter((i) => i.status === "ready" && mine(f.sessions.find((s) => s.id === i.session_id)?.waiter_id ?? null))
-    .map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: i.notes, at: i.ready_at ?? i.created_at, table: tableOf(i.session_id)?.label ?? "?", table_id: tableOf(i.session_id)?.id ?? "" }));
+    .map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: [i.options, i.notes].filter(Boolean).join(" · "), at: i.ready_at ?? i.created_at, table: tableOf(i.session_id)?.label ?? "?", table_id: tableOf(i.session_id)?.id ?? "" }));
   const since20 = minutesAgo(20);
   const news = f.orders
     .filter((o) => o.created_at >= since20 && o.created_by !== ctx.userId && mine(f.sessions.find((s) => s.id === o.session_id)?.waiter_id ?? null))
@@ -322,21 +371,16 @@ export async function garcomView(ctx: StaffCtx) {
     .filter((o) => o.summary)
     .reverse();
   const me = f.members.find((m) => m.user_id === ctx.userId);
-  const [categories, products] = await Promise.all([
-    store.list<Category>("categories", { match: { restaurant_id: ctx.restaurant.id }, order: "position" }),
-    store.list<Product>("products", { match: { restaurant_id: ctx.restaurant.id, available: true }, order: "position" }),
-  ]);
   return {
     me: { id: ctx.userId, name: ctx.name, role: ctx.role, on_shift: me?.on_shift ?? false },
     calls, ready, news,
     tables: f.tables, sectors: f.sectors,
-    menu: { categories: categories.map((c) => ({ id: c.id, name: c.name })), products: products.map((p) => ({ id: p.id, category_id: p.category_id, name: p.name, price_cents: p.price_cents })) },
   };
 }
 
 export type KdsTicket = {
   order_id: string; table: string; tab: string; at: string; source: Order["source"];
-  items: { id: string; name: string; qty: number; notes: string; status: ItemStatus; station_id: string | null }[];
+  items: { id: string; name: string; qty: number; notes: string; options: string; status: ItemStatus; station_id: string | null }[];
 };
 
 /** Cozinha / bar: los pedidos por estación, del más viejo al más nuevo */
@@ -361,7 +405,7 @@ export async function cozinhaView(ctx: StaffCtx, stationId: string | null) {
       order_id: o.id, at: o.created_at, source: o.source,
       table: tables.find((t) => t.id === s?.table_id)?.label ?? "?",
       tab: tabs.find((t) => t.id === o.tab_id)?.label ?? "",
-      items: visible.filter((i) => i.order_id === o.id).map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: i.notes, status: i.status, station_id: i.station_id })),
+      items: visible.filter((i) => i.order_id === o.id).map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: i.notes, options: i.options ?? "", status: i.status, station_id: i.station_id })),
     };
   }).sort((a, b) => a.at.localeCompare(b.at));
   return { stations: stations.map((s) => ({ id: s.id, name: s.name })), station: station?.id ?? null, tickets };
@@ -376,28 +420,27 @@ export async function tableDetail(ctx: StaffCtx, tableId: string) {
   const [session] = await store.list<TableSession>("table_sessions", { match: { restaurant_id: rid, table_id: tableId, status: "open" } });
   const members = await listMembers(rid);
   const fee = ctx.restaurant.service_fee_pct ?? 10;
-  if (!session) return { table: { id: table.id, label: table.label }, session: null, tabs: [], payments: [], calls: [], totals: { subtotal: 0, fee: 0, total: 0, paid: 0, due: 0 }, fee_pct: fee, waiters: members.filter((m) => m.role === "waiter").map((m) => ({ id: m.user_id, name: memberName(m) })) };
+  const r = ctx.restaurant;
+  const pix = r.pix_key ? { pix_key: r.pix_key, pix_name: r.pix_name, pix_city: r.pix_city, name: r.name } : null;
+  if (!session) return { restaurant: r.name, pix, table: { id: table.id, label: table.label }, session: null, tabs: [], payments: [], calls: [], totals: { subtotal: 0, fee: 0, total: 0, paid: 0, left: 0, due: 0 }, fee_pct: fee, waiters: members.filter((m) => m.role === "waiter").map((m) => ({ id: m.user_id, name: memberName(m) })) };
   const [items, tabs, payments, calls] = await Promise.all([
     sessionItems(rid, [session.id]),
     store.list<Tab>("tabs", { match: { restaurant_id: rid, session_id: session.id }, order: "created_at" }),
     store.list<Payment>("payments", { match: { restaurant_id: rid, session_id: session.id }, order: "created_at" }),
     store.list<ServiceCall>("service_calls", { match: { restaurant_id: rid, session_id: session.id, status: "open" } }),
   ]);
-  const live = items.filter((i) => i.status !== "canceled");
-  const subtotal = live.reduce((t, i) => t + i.qty * i.unit_price_cents, 0);
-  const feeCents = Math.round((subtotal * fee) / 100);
-  const paid = payments.reduce((t, p) => t + p.amount_cents, 0);
   const tabList = [...tabs, ...(items.some((i) => !i.tab_id) ? [{ id: "", label: "Mesa" } as Tab] : [])];
   return {
+    restaurant: r.name, pix,
     table: { id: table.id, label: table.label },
-    session: { id: session.id, opened_at: session.opened_at, waiter_id: session.waiter_id, waiter: memberName(members.find((m) => m.user_id === session.waiter_id)) },
+    session: { guest_ok: session.guest_ok !== false, id: session.id, opened_at: session.opened_at, waiter_id: session.waiter_id, waiter: memberName(members.find((m) => m.user_id === session.waiter_id)) },
     tabs: tabList.map((t) => {
       const its = items.filter((i) => (i.tab_id ?? "") === t.id);
-      return { id: t.id, label: t.label, subtotal: its.filter((i) => i.status !== "canceled").reduce((a, i) => a + i.qty * i.unit_price_cents, 0), items: its.map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: i.notes, status: i.status, unit_price_cents: i.unit_price_cents, at: i.created_at })) };
+      return { id: t.id, label: t.label, subtotal: its.filter((i) => i.status !== "canceled").reduce((a, i) => a + i.qty * i.unit_price_cents, 0), items: its.map((i) => ({ id: i.id, name: i.name, qty: i.qty, notes: i.notes, options: i.options ?? "", status: i.status, unit_price_cents: i.unit_price_cents, at: i.created_at })) };
     }).filter((t) => t.items.length),
     payments: payments.map((p) => ({ id: p.id, method: p.method, amount_cents: p.amount_cents, service_fee_cents: p.service_fee_cents, at: p.created_at })),
     calls: calls.map((c) => ({ id: c.id, type: c.type, note: c.note, at: c.created_at })),
-    totals: { subtotal, fee: feeCents, total: subtotal + feeCents, paid, due: Math.max(0, subtotal + feeCents - paid) },
+    totals: billOf(items, payments, fee),
     fee_pct: fee,
     waiters: members.filter((m) => m.role === "waiter").map((m) => ({ id: m.user_id, name: memberName(m) })),
   };
@@ -405,22 +448,20 @@ export async function tableDetail(ctx: StaffCtx, tableId: string) {
 
 /* ============================== equipo: acciones ============================== */
 
-async function itemOf(ctx: StaffCtx, itemId: string) {
-  const [item] = await store.list<OrderItem>("order_items", { match: { restaurant_id: ctx.restaurant.id, id: itemId } });
-  if (!item) fail("Item não encontrado.");
-  return item!;
-}
+/** un plato cancelado no vuelve a la cuenta y uno entregado no vuelve a la cocina */
 
 /** cocina: queued → preparing → ready (y deshacer). salón: ready → delivered. cancelar: según rol. */
 export async function setItemStatus(ctx: StaffCtx, itemIds: string[], status: ItemStatus) {
   const rid = ctx.restaurant.id;
   const readyNow: OrderItem[] = [];
-  for (const id of itemIds.slice(0, 50)) {
-    const item = await itemOf(ctx, id);
+  const items = itemIds.length ? await store.list<OrderItem>("order_items", { match: { restaurant_id: rid }, in: { id: itemIds.slice(0, 50) } }) : [];
+  if (!items.length) fail("Item não encontrado.");
+  for (const item of items) {
     if (item.status === status) continue;
+    if (item.status === "canceled") fail("Esse item foi cancelado. Lance de novo se o cliente quiser.");
     if (status === "preparing" || status === "ready" || (status === "queued" && item.status === "preparing")) {
       must(ctx, ...KITCHEN);
-      if (item.status === "delivered" || item.status === "canceled") continue;
+      if (item.status === "delivered") continue;
     } else if (status === "delivered") {
       must(ctx, ...FLOOR, "kitchen");
     } else if (status === "canceled") {
@@ -448,16 +489,33 @@ export async function setItemStatus(ctx: StaffCtx, itemIds: string[], status: It
 
 export async function resolveCall(ctx: StaffCtx, callId: string) {
   must(ctx, ...FLOOR);
-  await store.update("service_calls", { id: callId, restaurant_id: ctx.restaurant.id }, { status: "done", resolved_at: now() });
+  const rid = ctx.restaurant.id;
+  await store.update("service_calls", { id: callId, restaurant_id: rid }, { status: "done", resolved_at: now() });
+  // alguien fue hasta la mesa: queda confirmada y ya puede pedir por el QR
+  if (needsOpenTable(ctx.restaurant)) {
+    const [c] = await store.list<ServiceCall>("service_calls", { match: { id: callId, restaurant_id: rid } });
+    if (c) await store.update("table_sessions", { id: c.session_id, restaurant_id: rid }, { guest_ok: true });
+  }
 }
 
-export async function staffOrder(ctx: StaffCtx, tableId: string, tabLabel: string, lines: OrderLine[]) {
+/** el equipo abre la mesa cuando llega gente (sin pedido todavía) */
+export async function openTable(ctx: StaffCtx, tableId: string) {
+  must(ctx, ...FLOOR);
+  if (!isOpen(ctx.restaurant)) fail("Os pedidos estão pausados: o período de teste terminou. Fale com o dono do restaurante.");
+  const [table] = await store.list<DiningTable>("dining_tables", { match: { restaurant_id: ctx.restaurant.id, id: tableId } });
+  if (!table) fail("Mesa não encontrada.");
+  const s = await openSession(ctx.restaurant, table, ctx.role === "waiter" ? ctx.userId : undefined);
+  if (s.guest_ok === false) await store.update("table_sessions", { id: s.id, restaurant_id: ctx.restaurant.id }, { guest_ok: true });
+}
+
+export async function staffOrder(ctx: StaffCtx, tableId: string, tabLabel: string, lines: OrderLine[], ref: string | null = null) {
   must(ctx, ...FLOOR);
   if (!isOpen(ctx.restaurant)) fail("Os pedidos estão pausados: o período de teste terminou. Fale com o dono do restaurante.");
   const [table] = await store.list<DiningTable>("dining_tables", { match: { restaurant_id: ctx.restaurant.id, id: tableId } });
   if (!table) fail("Mesa não encontrada.");
   // si un garçom abre la mesa al lanzar el pedido, la mesa queda con él
-  await placeOrder(ctx.restaurant, table!, tabLabel, lines, "waiter", ctx.userId, ctx.role === "waiter" ? ctx.userId : undefined);
+  const { session } = await placeOrder(ctx.restaurant, table!, tabLabel, lines, "waiter", ctx.userId, ref, ctx.role === "waiter" ? ctx.userId : undefined);
+  if (session.guest_ok === false) await store.update("table_sessions", { id: session.id, restaurant_id: ctx.restaurant.id }, { guest_ok: true });
 }
 
 export async function setOnShift(ctx: StaffCtx, on: boolean, userId = ctx.userId) {
@@ -472,14 +530,21 @@ export async function assignWaiter(ctx: StaffCtx, sessionId: string, waiterId: s
   await store.update("service_calls", { session_id: sessionId, restaurant_id: ctx.restaurant.id, status: "open" }, { waiter_id: waiterId });
 }
 
-export async function addPayment(ctx: StaffCtx, sessionId: string, method: PayMethod, amountCents: number, feeCents: number) {
+export async function addPayment(ctx: StaffCtx, sessionId: string, method: PayMethod, amountCents: number, withFee: boolean) {
   must(ctx, ...FLOOR);
   if (!["pix", "card", "cash"].includes(method)) fail("Forma de pagamento inválida.");
-  const amount = Math.round(amountCents), fee = Math.max(0, Math.round(feeCents));
+  const amount = Math.round(amountCents), rid = ctx.restaurant.id, pct = ctx.restaurant.service_fee_pct ?? 10;
   if (!(amount > 0 && amount <= 10_000_000)) fail("Valor inválido.");
   const [s] = await store.list<TableSession>("table_sessions", { match: { id: sessionId, restaurant_id: ctx.restaurant.id, status: "open" } });
   if (!s) fail("Essa mesa já foi fechada.");
-  await store.insert("payments", { restaurant_id: ctx.restaurant.id, session_id: sessionId, method, amount_cents: amount, service_fee_cents: Math.min(fee, amount), created_by: ctx.userId, created_at: now() });
+  const [items, payments] = await Promise.all([sessionItems(rid, [sessionId]), store.list<Payment>("payments", { match: { restaurant_id: rid, session_id: sessionId } })]);
+  const bill = billOf(items, payments, pct);
+  const due = withFee ? bill.due : bill.left;
+  if (!due) fail("Essa conta já está paga.");
+  if (amount > due) fail(`O valor é maior do que falta pagar (R$ ${(due / 100).toFixed(2).replace(".", ",")}).`);
+  // la parte de servicio del pago; el último se lleva el redondeo para que la cuenta cierre en cero
+  const fee = !withFee ? 0 : amount === due ? due - bill.left : Math.round((amount * pct) / (100 + pct));
+  await store.insert("payments", { restaurant_id: rid, session_id: sessionId, method, amount_cents: amount, service_fee_cents: fee, created_by: ctx.userId, created_at: now() });
 }
 
 export async function removePayment(ctx: StaffCtx, paymentId: string) {
@@ -488,14 +553,71 @@ export async function removePayment(ctx: StaffCtx, paymentId: string) {
 }
 
 /** fecha la mesa: libera la mesa y cierra los llamados pendientes */
-export async function closeSession(ctx: StaffCtx, sessionId: string) {
+export async function closeSession(ctx: StaffCtx, sessionId: string, force = false) {
   // cerrar la mesa es cosa del dueño, la encargada o la caja; el garçom no
   must(ctx, "owner", "manager", "cashier");
   const rid = ctx.restaurant.id;
   const [s] = await store.list<TableSession>("table_sessions", { match: { id: sessionId, restaurant_id: rid, status: "open" } });
   if (!s) return;
+  if (!force) {
+    const [items, payments] = await Promise.all([sessionItems(rid, [sessionId]), store.list<Payment>("payments", { match: { restaurant_id: rid, session_id: sessionId } })]);
+    if (billOf(items, payments, 0).left > 0 || items.some((i) => i.status === "queued" || i.status === "preparing")) fail("Essa mesa ainda tem conta ou pedidos em aberto.");
+  }
   await store.update("table_sessions", { id: sessionId, restaurant_id: rid }, { status: "closed", closed_at: now() });
   await store.update("service_calls", { session_id: sessionId, restaurant_id: rid, status: "open" }, { status: "done", resolved_at: now() });
+}
+
+/** caja de un día (de 5 h a 5 h): lo cobrado por forma de pago, ticket promedio y lo más vendido */
+export async function salesOf(ctx: StaffCtx, dayInput?: string) {
+  must(ctx, "owner", "manager", "cashier");
+  const rid = ctx.restaurant.id;
+  const today = businessDay();
+  const day = dayInput && isDay(dayInput) && dayInput <= today ? dayInput : today;
+  const { from, to } = businessRange(day);
+  const [payments, closed, items, tables, members] = await Promise.all([
+    store.list<Payment>("payments", { match: { restaurant_id: rid }, gte: { created_at: from }, lt: { created_at: to }, order: "created_at", desc: true }),
+    store.list<TableSession>("table_sessions", { match: { restaurant_id: rid, status: "closed" }, gte: { closed_at: from }, lt: { closed_at: to } }),
+    store.list<OrderItem>("order_items", { match: { restaurant_id: rid }, gte: { created_at: from }, lt: { created_at: to } }),
+    store.list<DiningTable>("dining_tables", { match: { restaurant_id: rid } }),
+    listMembers(rid),
+  ]);
+  const sids = [...new Set(payments.map((p) => p.session_id))];
+  const sessions: TableSession[] = [];
+  for (let i = 0; i < sids.length; i += 100) sessions.push(...await store.list<TableSession>("table_sessions", { match: { restaurant_id: rid }, in: { id: sids.slice(i, i + 100) } }));
+  const sum = (m: PayMethod) => payments.filter((p) => p.method === m).reduce((t, p) => t + p.amount_cents, 0);
+  const total = payments.reduce((t, p) => t + p.amount_cents, 0);
+  const byName = new Map<string, { name: string; qty: number; cents: number }>();
+  for (const i of items) {
+    if (i.status === "canceled") continue;
+    const x = byName.get(i.name) ?? { name: i.name, qty: 0, cents: 0 };
+    x.qty += i.qty; x.cents += i.qty * i.unit_price_cents;
+    byName.set(i.name, x);
+  }
+  const canceled = items.filter((i) => i.status === "canceled");
+  return {
+    restaurant: ctx.restaurant.name, day, today,
+    total, by: { pix: sum("pix"), card: sum("card"), cash: sum("cash") },
+    fee: payments.reduce((t, p) => t + p.service_fee_cents, 0),
+    closed: closed.length, paid_tables: sids.length, ticket: sids.length ? Math.round(total / sids.length) : 0,
+    canceled: { qty: canceled.reduce((t, i) => t + i.qty, 0), cents: canceled.reduce((t, i) => t + i.qty * i.unit_price_cents, 0) },
+    top: [...byName.values()].sort((a, b) => b.qty - a.qty || b.cents - a.cents).slice(0, 10),
+    payments: payments.map((p) => ({
+      id: p.id, method: p.method, amount_cents: p.amount_cents, at: p.created_at,
+      table: tables.find((t) => t.id === sessions.find((s) => s.id === p.session_id)?.table_id)?.label ?? "?",
+      by: memberName(members.find((m) => m.user_id === p.created_by)),
+    })),
+  };
+}
+
+/** total cobrado en cada uno de los últimos días de caja (para la visión general) */
+export async function salesByDay(ctx: StaffCtx, days = 7) {
+  must(ctx, "owner", "manager");
+  const first = addDays(businessDay(), 1 - days);
+  const list = await store.list<Payment>("payments", { match: { restaurant_id: ctx.restaurant.id }, gte: { created_at: businessRange(first).from } });
+  return Array.from({ length: days }, (_, i) => {
+    const day = addDays(first, i);
+    return { day, cents: list.filter((p) => businessDay(p.created_at) === day).reduce((t, p) => t + p.amount_cents, 0) };
+  });
 }
 
 export async function savePushSubscription(ctx: StaffCtx, sub: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }) {
@@ -582,7 +704,10 @@ export async function updateTable(ctx: StaffCtx, id: string, patch: { label?: st
     if ((await tablesOf(rid)).some((t) => t.id !== id && t.label.toLowerCase() === label.toLowerCase())) fail("Já existe uma mesa com esse nome.");
     p.label = label;
   }
-  if (patch.sector_id !== undefined) p.sector_id = patch.sector_id || null;
+  if (patch.sector_id !== undefined) {
+    if (patch.sector_id && !(await store.list<Sector>("sectors", { match: { id: patch.sector_id, restaurant_id: rid } })).length) fail("Praça inválida.");
+    p.sector_id = patch.sector_id || null;
+  }
   await store.update("dining_tables", { id, restaurant_id: rid }, p);
 }
 /** QR nuevo: el anterior deja de funcionar (si alguien se llevó el cartón, por ejemplo) */
@@ -691,7 +816,7 @@ export async function removeStaff(ctx: StaffCtx, userId: string) {
   await deleteStaffUserIfOrphan(userId);
 }
 
-export async function saveGarcomSettings(ctx: StaffCtx, s: { assignment_mode?: string; service_fee_pct?: number }) {
+export async function saveGarcomSettings(ctx: StaffCtx, s: { assignment_mode?: string; service_fee_pct?: number; pix_key?: string; pix_name?: string; pix_city?: string; guest_orders?: string }) {
   must(ctx, ...ADMIN);
   const patch: Partial<Restaurant> = {};
   if (s.assignment_mode !== undefined) {
@@ -702,6 +827,17 @@ export async function saveGarcomSettings(ctx: StaffCtx, s: { assignment_mode?: s
     const pct = Math.round(Number(s.service_fee_pct));
     if (!(pct >= 0 && pct <= 20)) fail("A taxa de serviço vai de 0% a 20%.");
     patch.service_fee_pct = pct;
+  }
+  if (s.pix_key !== undefined) {
+    const key = normPixKey(s.pix_key);
+    if (key === null) fail("Essa chave Pix não parece válida. Use CPF, CNPJ, e-mail, celular com +55 ou chave aleatória.");
+    patch.pix_key = key!;
+    patch.pix_name = cleanName(s.pix_name ?? "", 25);
+    patch.pix_city = cleanName(s.pix_city ?? "", 15);
+  }
+  if (s.guest_orders !== undefined) {
+    if (s.guest_orders !== "always" && s.guest_orders !== "open_table") fail("Modo inválido.");
+    patch.guest_orders = s.guest_orders as Restaurant["guest_orders"];
   }
   await db.updateRestaurant(ctx.restaurant.id, patch);
 }
